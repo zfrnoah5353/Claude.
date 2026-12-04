@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fusion nucléaire animée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE explainer animé, clair, comme une planche d'ingénierie qui s'anime
+   IDEA le synoptique d'une salle de contrôle : toute la centrale en coupe, les fluides qui circulent
+   PICTURE schéma animé de la centrale : plasma, neutrons, circuits, turbine, tour, réseau ; un lecteur l'éclaire étape par étape
+   COLOUR blanc / nuit, encre, rose plasma, cuivre (chaud, bobines), acier (froid), jaune courant
+   TYPE Archivo 800 + Archivo
+   LAYOUT titre et chiffres, schéma pleine largeur, lecteur d'étapes dessous ; téléphone : schéma défilable, lecteur empilé */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e13);--ink:light-dark(#13141b,#ecebf3);--mute:light-dark(#5a5d6b,#a3a5b4);--line:light-dark(#e2e3e8,#262833);--panel:light-dark(#f4f4f7,#161821);--pink:light-dark(#d81b60,#ff4f8b);--pinkSoft:light-dark(#fde6ee,#3a1424);--cu:light-dark(#c0601f,#e08a4a);--steel:light-dark(#3f6ea3,#7fa6d6);--steelSoft:light-dark(#dbe4ef,#243041);--n:light-dark(#7a7f8e,#b8bccb);--volt:light-dark(#d99a00,#ffc53d);--steam:light-dark(#9aa6b5,#8792a3)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px)}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:12px}
+h3{font-size:24px;margin-bottom:8px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:22px}
+.lede{font-size:18px;color:var(--mute);margin-top:12px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.figs div{background:var(--bg);padding:12px 16px}
+.figs b{display:block;font-size:clamp(22px,2.4vw,30px);font-weight:800;white-space:nowrap;color:var(--pink);line-height:1.1}
+.figs span{font-size:14px;color:var(--mute)}
+.stage{background:var(--panel);border-radius:18px;overflow:hidden}
+.sc{overflow-x:auto}
+#plant{display:block;width:100%;min-width:760px;height:auto}
+#plant text{font-family:Archivo,sans-serif;font-size:19px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px}
+#plant text.s{font-size:16px;font-weight:500;fill:var(--mute)}
+.z{transition:opacity .5s}
+#plant.focus .z{opacity:.16}
+#plant.focus .z.on{opacity:1}
+.flow{stroke-dasharray:10 12;animation:fl 1s linear infinite}
+.flow.slow{animation-duration:1.8s}
+@keyframes fl{to{stroke-dashoffset:-22}}
+.player{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;padding:22px clamp(16px,3vw,32px) 26px;border-top:1px solid var(--line);background:var(--bg);align-items:start}
+.mini{background:var(--panel);border-radius:14px;padding:10px}
+.mini svg{width:100%;height:auto;display:block}
+.mini svg text{font-family:Archivo,sans-serif}
+.k{font-size:14px;font-weight:700;color:var(--pink)}
+.fact{font-size:15px;color:var(--mute);border-left:3px solid var(--cu);padding-left:10px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--pink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button.play{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700;min-width:120px}
+.chips button{min-width:44px;padding:0;font-weight:700}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:3px;background:var(--line);border-radius:2px;margin:-6px 0 14px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pink)}
+.note{background:var(--pinkSoft);border-radius:10px;padding:12px 16px;font-size:15px;margin-top:16px;max-width:80ch}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:8px;background:var(--panel)}
+.nav a:hover,.nav a:focus-visible{background:var(--pinkSoft);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;align-items:center;background:var(--panel);border-radius:16px;padding:clamp(20px,3vw,36px)}
+label{font-weight:700;display:block;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--pink);height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px}
+.out div{background:var(--bg);border-radius:12px;padding:14px}
+.out b{display:block;font-size:clamp(26px,3vw,38px);font-weight:800;line-height:1.1;white-space:nowrap}
+.out span{font-size:14px;color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px;color:var(--mute);font-weight:500}
+tbody th{font-weight:700}
+td.f{background:var(--pinkSoft)}
+.tl{display:grid;border-left:2px solid var(--line);margin-left:6px}
+.tl div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:16px;padding:10px 0 10px 20px;position:relative}
+.tl div::before{content:"";position:absolute;left:-7px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--steel)}
+.tl div.fut::before{background:var(--bg);border:2px solid var(--pink)}
+.tl b{font-size:18px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+footer{border-top:1px solid var(--line)}
+@media(max-width:900px){.top,.calc,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.player{grid-template-columns:minmax(0,1fr);gap:14px}.mini{max-width:260px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack th{padding-inline-start:0}.tl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>La fusion nucléaire, étape par étape</h1>
+<p class="lede">Dans une centrale à fusion, deux formes d'hydrogène fusionnent dans un gaz à 150 millions de degrés tenu par des aimants. La chaleur produit de la vapeur qui fait tourner une turbine. Appuyez sur Lecture pour suivre l'énergie de bout en bout.</p>
+</div>
+<div class="figs">
+<div><b>150 M °C</b><span>plasma, 10× le cœur du Soleil</span></div>
+<div><b>17,6 MeV</b><span>par fusion deutérium‑tritium</span></div>
+<div><b>−269 °C</b><span>aimants supraconducteurs</span></div>
+<div><b>Q = 10</b><span>objectif d'ITER : 50 MW donnent 500 MW</span></div>
+</div>
+</div>
+
+<div class="stage">
+<div class="sc">
+<svg id="plant" viewBox="0 84 1200 506" role="img" aria-label="Schéma animé d'une centrale à fusion : tokamak, circuits de refroidissement, générateur de vapeur, turbine, alternateur, tour de refroidissement et réseau">
+<defs>
+<radialGradient id="pg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff2f7"/><stop offset=".35" stop-color="#ff7aa8"/><stop offset="1" stop-color="#c2185b" stop-opacity=".9"/></radialGradient>
+<radialGradient id="pgs"><stop offset="0" stop-color="#fff2f7"/><stop offset="1" stop-color="#d81b60"/></radialGradient>
+<pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--cu)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--panel)" stroke-width="1.6"/></pattern>
+</defs>
+<line x1="0" y1="540" x2="1200" y2="540" stroke="var(--line)" stroke-width="3"/>
+<rect x="122" y="88" width="400" height="452" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/>
+<text x="322" y="528" text-anchor="middle">Tokamak</text>
+
+<g class="z" id="z-fuel">
+<rect x="24" y="378" width="72" height="54" rx="10" fill="var(--steelSoft)" stroke="var(--steel)" stroke-width="2"/>
+<text x="60" y="412" text-anchor="middle">D</text>
+<rect x="24" y="452" width="72" height="54" rx="10" fill="var(--pinkSoft)" stroke="var(--pink)" stroke-width="2"/>
+<text x="60" y="486" text-anchor="middle">T</text>
+<text x="60" y="364" text-anchor="middle" class="s">combustible</text>
+<path d="M96,405 H180" fill="none" stroke="var(--steel)" stroke-width="4"/>
+<path d="M96,405 H180" fill="none" stroke="#fff" stroke-width="2" class="flow"/>
+<path d="M96,479 H140 V405" fill="none" stroke="var(--pink)" stroke-width="4"/>
+<path d="M96,479 H140 V405" fill="none" stroke="#fff" stroke-width="2" class="flow"/>
+</g>
+
+<g class="z" id="z-heat">
+<rect x="132" y="104" width="64" height="30" rx="5" fill="var(--steelSoft)" stroke="var(--steel)" stroke-width="2"/>
+<text x="164" y="160" text-anchor="middle" class="s">chauffage</text>
+<path d="M196,124 L236,300" fill="none" stroke="var(--pink)" stroke-width="3" class="flow"/>
+</g>
+
+<g class="z" id="z-mag"></g>
+<g class="z" id="z-blk"></g>
+<g class="z" id="z-pl"></g>
+<g class="z" id="z-div"></g>
+
+<g class="z" id="z-loop">
+<path d="M432,250 V140 H600" fill="none" stroke="var(--cu)" stroke-width="8" stroke-linejoin="round"/>
+<path d="M432,250 V140 H600" fill="none" stroke="#fff" stroke-width="2.5" class="flow" opacity=".8"/>
+<path d="M600,470 H446 V392" fill="none" stroke="var(--steel)" stroke-width="8" stroke-linejoin="round"/>
+<path d="M600,470 H446 V392" fill="none" stroke="#fff" stroke-width="2.5" class="flow" opacity=".8"/>
+<text x="516" y="126" text-anchor="middle" class="s">fluide chaud ~500 °C</text>
+<text x="524" y="500" text-anchor="middle" class="s">fluide refroidi</text>
+<path d="M215,428 V520 H60 V506" fill="none" stroke="var(--pink)" stroke-width="3" stroke-dasharray="4 5" class="flow slow"/>
+<text x="150" y="514" text-anchor="middle" class="s">tritium récupéré</text>
+</g>
+
+<g class="z" id="z-ex">
+<rect x="600" y="130" width="90" height="350" rx="14" fill="var(--bg)" stroke="var(--cu)" stroke-width="3"/>
+<path d="M612,160 h66 v30 h-66 v30 h66 v30 h-66 v30 h66 v30 h-66 v30 h66 v30 h-66 v30 h66 v30" fill="none" stroke="var(--cu)" stroke-width="4"/>
+<path d="M612,160 h66 v30 h-66 v30 h66 v30 h-66 v30 h66 v30 h-66 v30 h66 v30 h-66 v30 h66 v30" fill="none" stroke="#fff" stroke-width="1.5" class="flow"/>
+<text x="645" y="112" text-anchor="middle">Générateur de vapeur</text>
+</g>
+
+<g class="z" id="z-tur">
+<path d="M690,165 H760" fill="none" stroke="var(--steam)" stroke-width="10"/>
+<path d="M690,165 H760" fill="none" stroke="#fff" stroke-width="3" class="flow"/>
+<text x="725" y="196" text-anchor="middle" class="s">vapeur</text>
+<path d="M760,148 L900,118 L900,252 L760,222 Z" fill="var(--steelSoft)" stroke="var(--steel)" stroke-width="3"/>
+<g transform="translate(830,185)"><g>
+<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.2s" repeatCount="indefinite"/>
+<circle r="44" fill="none" stroke="var(--steel)" stroke-width="2" stroke-dasharray="3 5"/>
+<path d="M0,0 L10,-42 L-6,-40 Z M0,0 L42,10 L40,-6 Z M0,0 L-10,42 L6,40 Z M0,0 L-42,-10 L-40,6 Z M0,0 L36,-26 L26,-34 Z M0,0 L-36,26 L-26,34 Z" fill="var(--steel)"/>
+<circle r="8" fill="var(--ink)"/>
+</g></g>
+<text x="830" y="104" text-anchor="middle">Turbine</text>
+<path d="M830,252 V362" fill="none" stroke="var(--steam)" stroke-width="10"/>
+<path d="M830,252 V362" fill="none" stroke="#fff" stroke-width="3" class="flow slow"/>
+<rect x="770" y="362" width="120" height="58" rx="10" fill="var(--bg)" stroke="var(--steel)" stroke-width="3"/>
+<text x="830" y="397" text-anchor="middle" class="s">condenseur</text>
+<path d="M770,404 H722 V440 H690" fill="none" stroke="var(--steel)" stroke-width="6"/>
+<path d="M770,404 H722 V440 H690" fill="none" stroke="#fff" stroke-width="2" class="flow"/>
+<circle cx="722" cy="422" r="11" fill="var(--bg)" stroke="var(--steel)" stroke-width="3"/>
+<text x="738" y="470" class="s">eau</text>
+<path d="M890,380 H978" fill="none" stroke="var(--cu)" stroke-width="6" opacity=".7"/>
+<path d="M890,380 H978" fill="none" stroke="#fff" stroke-width="2" class="flow"/>
+<path d="M972,500 H890 V420" fill="none" stroke="var(--steel)" stroke-width="6"/>
+<path d="M972,500 H890 V420" fill="none" stroke="#fff" stroke-width="2" class="flow"/>
+<path d="M968,540 C992,470 992,420 978,350 L1084,350 C1070,420 1070,470 1094,540 Z" fill="var(--bg)" stroke="var(--n)" stroke-width="3"/>
+<g id="puffs"></g>
+<text x="1031" y="575" text-anchor="middle">Tour de refroidissement</text>
+</g>
+
+<g class="z" id="z-grid">
+<path d="M900,185 H940" stroke="var(--ink)" stroke-width="6"/>
+<rect x="940" y="148" width="84" height="74" rx="10" fill="var(--cu)"/>
+<g transform="translate(982,185)"><g>
+<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.2s" repeatCount="indefinite"/>
+<circle r="22" fill="none" stroke="#fff" stroke-width="3"/><path d="M-22,0 H22 M0,-22 V22" stroke="#fff" stroke-width="3"/>
+</g></g>
+<text x="982" y="250" text-anchor="middle">Alternateur</text>
+<path d="M1024,170 L1110,132 L1168,150" fill="none" stroke="var(--volt)" stroke-width="3"/>
+<path d="M1024,170 L1110,132 L1168,150" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 14" class="flow"/>
+<path d="M1110,120 L1088,300 M1110,120 L1132,300 M1092,270 L1128,270 M1096,236 L1124,236 M1100,200 L1120,200 M1104,166 L1116,166 M1088,138 H1132" fill="none" stroke="var(--ink)" stroke-width="3"/>
+<path d="M1150,232 l22,-18 l22,18 v34 h-44 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>
+<rect x="1164" y="240" width="14" height="12" fill="var(--volt)"><animate attributeName="opacity" values="1;.35;1" dur="2s" repeatCount="indefinite"/></rect>
+<text x="1110" y="326" text-anchor="middle">Réseau</text>
+</g>
+</svg>
+</div>
+
+<div class="player">
+<div class="mini"><svg id="mini" viewBox="0 0 160 124" aria-hidden="true"></svg></div>
+<div>
+<div class="ctrl">
+<button class="play" id="play">▶ Lecture</button>
+<button id="prev" aria-label="Étape précédente">◀</button>
+<button id="next" aria-label="Étape suivante">▶</button>
+<div class="chips" id="chips"></div>
+<button id="all">Vue d'ensemble</button>
+</div>
+<div class="bar"><i id="bar"></i></div>
+<div class="k" id="sk"></div>
+<h3 id="st"></h3>
+<p id="sd"></p>
+<p class="fact" id="sf"></p>
+</div>
+</div>
+</div>
+
+<div class="note"><b>À savoir :</b> aucune centrale à fusion ne produit encore d'électricité. Les centrales nucléaires actuelles, dont les 57 réacteurs français, utilisent la <b>fission</b> (on casse de l'uranium). La comparaison est plus bas.</div>
+</div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+<a href="#gramme">Ce que vaut 1 gramme</a><a href="#conditions">Les conditions</a><a href="#securite">Sécurité</a><a href="#fission">Fusion ou fission</a><a href="#ou">Où en est-on</a>
+</nav>
+
+<section class="band" id="gramme">
+<div class="wrap">
+<div class="calc">
+<div>
+<h2>Ce que vaut 1 gramme de combustible</h2>
+<p>La fusion D‑T libère environ 340 000 milliards de joules par kilo, près de 4 fois la fission de l'uranium et 10 millions de fois la combustion du charbon.</p>
+<label for="g">Masse de deutérium + tritium : <span id="gv">1 g</span></label>
+<input type="range" id="g" min="0" max="3" step="0.01" value="0">
+<div class="presets"><button data-g="1">1 g</button><button data-g="10">10 g</button><button data-g="250">250 g</button><button data-g="1000">1 kg</button></div>
+</div>
+<div>
+<div class="out">
+<div><b id="o1">–</b><span>de chaleur produite</span></div>
+<div><b id="o2">–</b><span>d'électricité (rendement 35 %)</span></div>
+<div><b id="o3">–</b><span>de charbon pour la même chaleur</span></div>
+<div><b id="o4">–</b><span>foyers français alimentés un an (4,7 MWh/an)</span></div>
+</div>
+<p class="small" style="margin-top:12px">250 g, c'est à peu près la consommation d'une journée pour une centrale de 1 000 MW électriques.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="conditions" style="padding-top:0">
+<div class="wrap two">
+<div>
+<h2>Les trois conditions à réunir</h2>
+<p>Les noyaux sont chargés positivement et se repoussent. Pour qu'ils fusionnent, ils doivent se rencontrer très vite, très souvent et assez longtemps. C'est le <b>critère de Lawson</b> : densité × température × temps de confinement doit dépasser environ 3 × 10<sup>21</sup> keV·s/m³.</p>
+<p>Le Soleil y arrive grâce à sa gravité énorme. Sur Terre, on compense par une température bien plus haute et un confinement magnétique.</p>
+</div>
+<div>
+<table>
+<thead><tr><th>Condition</th><th>Valeur visée</th><th>Comment</th></tr></thead>
+<tbody>
+<tr><th>Température</th><td style="white-space:nowrap">150 M °C</td><td>Courant, faisceaux de neutres, ondes radio</td></tr>
+<tr><th>Densité</th><td style="white-space:nowrap">10<sup>20</sup> /m³</td><td>Injection de gaz et de glaçons de combustible</td></tr>
+<tr><th>Confinement</th><td style="white-space:nowrap">3 à 5 s</td><td>Aimants géants, grande machine</td></tr>
+</tbody>
+</table>
+<p class="small" style="margin-top:10px">Le temps de confinement mesure la vitesse à laquelle le plasma perd sa chaleur, pas la durée de l'impulsion.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="securite" style="padding-top:0">
+<div class="wrap two">
+<div>
+<h2>Et la sécurité ?</h2>
+<p>Il n'y a jamais plus de quelques grammes de combustible dans la chambre. Si on coupe le gaz ou le chauffage, le plasma refroidit en quelques secondes : aucune réaction en chaîne ni emballement ne sont possibles.</p>
+</div>
+<div>
+<p>Les risques à gérer sont le <b>tritium</b>, radioactif, confiné et recyclé sur place, et les pièces rendues radioactives par les neutrons, qu'on entrepose puis recycle après environ un siècle. Un arrêt brutal du plasma (disruption) peut abîmer les parois : des injecteurs de gaz l'amortissent.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="fission" style="padding-top:0">
+<div class="wrap">
+<h2>Fusion ou fission : deux nucléaires différents</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th></th><th>Fission (centrales actuelles)</th><th>Fusion (en développement)</th></tr></thead>
+<tbody>
+<tr><th>Principe</th><td>Un neutron casse un noyau lourd d'uranium 235</td><td class="f">Deux noyaux légers d'hydrogène s'assemblent en hélium</td></tr>
+<tr><th>Combustible</th><td>Uranium enrichi, ~20 t par an pour 1 GW</td><td class="f">Deutérium (eau de mer) + tritium (fabriqué à partir de lithium), ~100 kg par an</td></tr>
+<tr><th>Température</th><td>Eau du circuit primaire à ~300 °C</td><td class="f">Plasma à 150 millions °C</td></tr>
+<tr><th>Réaction en chaîne</th><td>Oui, contrôlée en permanence par les barres de contrôle</td><td class="f">Non : la moindre perturbation éteint le plasma</td></tr>
+<tr><th>Déchets</th><td>Combustible usé radioactif pendant des milliers d'années</td><td class="f">Parois activées, recyclables en ~100 ans ; tritium à gérer</td></tr>
+<tr><th>Statut</th><td>~440 réacteurs dans le monde, ~65 % de l'électricité française</td><td class="f">Expériences ; premières centrales visées après 2050</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="ou" style="padding-top:0">
+<div class="wrap two">
+<div>
+<h2>Où en est-on</h2>
+<p>La physique fonctionne : on sait faire fusionner des noyaux depuis les années 1950. Le défi est d'en tirer plus d'énergie qu'on en consomme, longtemps et à un coût raisonnable.</p>
+<p>Deux voies existent. Le <b>confinement magnétique</b> (tokamaks, stellarators) tient un plasma léger pendant longtemps. Le <b>confinement inertiel</b> écrase en un milliardième de seconde une bille de combustible avec des lasers, comme au NIF aux États‑Unis ou au Laser Mégajoule près de Bordeaux.</p>
+<p>Des entreprises privées (Commonwealth Fusion Systems, Tokamak Energy, Helion…) visent des démonstrateurs plus petits dans les années 2030.</p>
+</div>
+<div class="tl">
+<div><b>1958</b><span>T‑1, premier tokamak, en URSS.</span></div>
+<div><b>1997</b><span>JET (Royaume‑Uni) produit 16 MW de puissance de fusion.</span></div>
+<div><b>2022</b><span>NIF (États‑Unis) : 3,15 MJ de fusion pour 2,05 MJ de laser reçus par la cible.</span></div>
+<div><b>2023</b><span>JET : record de 69 MJ en 5 secondes, avant son arrêt définitif.</span></div>
+<div><b>2025</b><span>WEST (CEA, Cadarache) tient un plasma 1 337 secondes, record de durée pour un tokamak.</span></div>
+<div class="fut"><b>2034</b><span>ITER (Cadarache, 35 pays) : début des expériences, selon le planning révisé en 2024.</span></div>
+<div class="fut"><b>2039</b><span>ITER : premières réactions deutérium‑tritium, objectif Q = 10.</span></div>
+<div class="fut"><b>2050+</b><span>DEMO et premières centrales raccordées au réseau.</span></div>
+</div>
+</div>
+</section>
+
+<footer class="band small">
+<div class="wrap">Schéma simplifié, valeurs arrondies, d'après ITER Organization, le CEA, EUROfusion et le LLNL. Les dates futures sont des objectifs publiés et peuvent glisser.</div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- Tokamak dans le schéma ---- */
+const k=150,cx=322,cy=320;
+const D=(a,m)=>a.replace(/(-?[\d.]+),(-?[\d.]+)/g,(_,x,y)=>`${(cx+x*m*k).toFixed(1)},${(cy-y*k).toFixed(1)}`);
+const tf='M .16,.95 C .7,1.05 1.02,.6 1.02,0 C 1.02,-.6 .7,-1.05 .16,-.95 Z';
+const vv='M .22,.82 C .66,.92 .93,.5 .93,0 C .93,-.5 .66,-.92 .22,-.82 Z';
+const bl='M .28,.72 C .62,.8 .83,.45 .83,0 C .83,-.45 .62,-.8 .28,-.72 Z';
+const pl='M .35,0 C .35,.42 .43,.6 .54,.6 C .69,.6 .77,.33 .77,0 C .77,-.33 .66,-.52 .52,-.62 C .42,-.52 .35,-.32 .35,0 Z';
+const dv='M .36,-.68 L .44,-.77 L .52,-.7 L .6,-.77 L .68,-.68';
+let mag='',blk='',pla='',div='';
+const ell=(x,y,rx,ry)=>`M${x-rx},${y} a${rx},${ry} 0 1 0 ${2*rx},0 a${rx},${ry} 0 1 0 ${-2*rx},0`;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+for(const m of [1,-1]){
+ mag+=`<path d="${D(tf,m)}" fill="none" stroke="var(--cu)" stroke-width="10" stroke-linejoin="round"/>`;
+ for(const [x,y] of [[.55,1.07],[1.12,.52],[1.12,-.52],[.55,-1.07]])mag+=`<rect x="${cx+(x*m-.05)*k}" y="${cy-(y+.035)*k}" width="${.1*k}" height="${.07*k}" rx="2" fill="var(--cu)"/>`;
+ blk+=`<path d="${D(vv,m)}" fill="var(--panel)" stroke="var(--steel)" stroke-width="4"/><path d="${D(bl,m)}" fill="none" stroke="var(--steelSoft)" stroke-width="11"/><path d="${D(bl,m)}" fill="none" stroke="var(--steel)" stroke-width="1" stroke-dasharray="3 3"/>`;
+ const pcx=cx+.56*m*k,pcy=cy+3;
+ pla+=`<path d="${D(pl,m)}" fill="url(#pg)"><animate attributeName="opacity" values="1;.82;1" dur="1.6s" repeatCount="indefinite"/></path>`;
+ for(const f of [.75,.5,.25])pla+=`<ellipse cx="${pcx}" cy="${pcy}" rx="${.17*f*k}" ry="${.46*f*k}" fill="none" stroke="#fff" stroke-opacity=".5"/>`;
+ for(let i=0;i<14;i++){const f=.2+rnd()*.7,d=(1.2+rnd()*2).toFixed(2),b=(-rnd()*3).toFixed(2);pla+=`<circle r="2.4" fill="#fff"><animateMotion dur="${d}s" begin="${b}s" repeatCount="indefinite" path="${ell(pcx,pcy,.17*f*k,.46*f*k)}"/></circle>`}
+ for(let i=0;i<5;i++){const a=rnd()*6.283,ex=pcx+Math.cos(a)*44,ey=pcy-Math.sin(a)*104,b=(-rnd()*1.5).toFixed(2);blk+=`<circle r="4" fill="var(--n)"><animateMotion dur="1.5s" begin="${b}s" repeatCount="indefinite" path="M${pcx},${pcy} L${ex.toFixed(1)},${ey.toFixed(1)}"/><animate attributeName="opacity" values="0;1;1;0" dur="1.5s" begin="${b}s" repeatCount="indefinite"/></circle>`}
+ div+=`<path d="${D(dv,m)}" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>`;
+ div+=`<circle r="3" fill="var(--volt)"><animateMotion dur="1.4s" repeatCount="indefinite" path="M${cx+.52*m*k},${cy+.6*k} L${cx+.44*m*k},${cy+.75*k}"/></circle><circle r="3" fill="var(--volt)"><animateMotion dur="1.4s" begin="-.7s" repeatCount="indefinite" path="M${cx+.52*m*k},${cy+.6*k} L${cx+.6*m*k},${cy+.75*k}"/></circle>`;
+}
+mag+=`<rect x="${cx-.1*k}" y="${cy-.86*k}" width="${.2*k}" height="${1.72*k}" rx="3" fill="url(#hx)"/>`;
+$('#z-mag').innerHTML=mag;$('#z-blk').innerHTML=blk;$('#z-pl').innerHTML=pla;$('#z-div').innerHTML=div;
+let pf='';for(let i=0;i<5;i++){const b=(-i*.8).toFixed(1),x=1010+i*10;pf+=`<circle cx="${x}" r="14" fill="var(--steam)" opacity="0"><animate attributeName="cy" values="345;285" dur="4s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="r" values="8;22" dur="4s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="4s" begin="${b}s" repeatCount="indefinite"/></circle>`}
+$('#puffs').innerHTML=pf;
+
+/* ---- Petites animations par étape ---- */
+const nuc=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="7" fill="${c?'var(--pink)':'var(--n)'}" stroke="var(--panel)" stroke-width="1.5"/>`;
+const T=(x,y,t,a='middle',c='var(--ink)')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="700" fill="${c}">${t}</text>`;
+const mv=(path,dur,extra='')=>`<animateMotion dur="${dur}s" repeatCount="indefinite" path="${path}" ${extra}/>`;
+const op=(vals,dur,kt)=>`<animate attributeName="opacity" values="${vals}" ${kt?`keyTimes="${kt}"`:''} dur="${dur}s" repeatCount="indefinite"/>`;
+const spin=d=>`<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="${d}s" repeatCount="indefinite"/>`;
+const helix=Array.from({length:61},(_,i)=>{const a=i/60*6.283,r=11*Math.cos(a*8);return `${i?'L':'M'}${(80+(70+r)*Math.cos(a)).toFixed(1)},${(64+(34+r*.6)*Math.sin(a)).toFixed(1)}`}).join(' ');
+
+const steps=[
+ {t:'Préparer le combustible',z:['fuel'],d:'On utilise deux isotopes lourds de l’hydrogène. Le <b>deutérium</b> (1 proton + 1 neutron) s’extrait de l’eau de mer : environ 33 mg par litre. Le <b>tritium</b> (1 proton + 2 neutrons) est radioactif et quasi absent de la nature ; la centrale le fabrique elle‑même à partir de lithium (étape 7).',f:'Le mélange D‑T est la réaction qui démarre à la température la plus « basse ».',
+  s:`<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="2s" repeatCount="indefinite"/><path d="M40,20 C55,45 66,58 66,74 a26,26 0 0 1 -52,0 C14,58 25,45 40,20 Z" fill="var(--steelSoft)" stroke="var(--steel)" stroke-width="2"/>${nuc(34,74,1)}${nuc(46,74)}</g>${T(40,116,'Deutérium')}<rect x="104" y="62" width="44" height="30" rx="6" fill="var(--bg)" stroke="var(--n)" stroke-width="2"/>${T(126,82,'Li')}<g>${op('0;0;1;1;0','3','0;.3;.5;.9;1')}${nuc(118,32,1)}${nuc(130,26)}${nuc(130,38)}</g>${T(126,116,'Tritium')}`},
+ {t:'Faire le vide et créer le plasma',z:['fuel','pl'],d:'On pompe l’air de la chambre jusqu’à un vide un million de fois plus poussé que l’atmosphère, puis on injecte un peu de gaz D‑T. Une décharge électrique arrache les électrons des atomes : le gaz devient un <b>plasma</b>, un mélange de noyaux et d’électrons libres.',f:'La chambre d’ITER fait 840 m³ mais ne contient que 2 à 3 grammes de plasma.',
+  s:`${[[30,40],[56,70],[30,96]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="var(--n)" stroke-dasharray="2 3"/>${nuc(x,y,1)}<circle r="3.5" fill="var(--steel)">${mv(`M${x+13},${y} l${60+i*8},${-20+i*18}`,2.4,`begin="${-i*.6}s"`)}${op('1;1;0','2.4','0;.6;1')}</circle>`).join('')}${[[118,30],[140,58],[124,92],[150,100]].map(([x,y],i)=>`<g>${nuc(x,y,1)}<animateTransform attributeName="transform" type="translate" values="0 0;${i%2?4:-4} ${i%2?-3:3};0 0" dur="${.8+i*.2}s" repeatCount="indefinite"/></g>`).join('')}${T(36,120,'gaz')}${T(132,120,'plasma','middle','var(--pink)')}`},
+ {t:'Chauffer à 150 millions de degrés',z:['heat','pl'],d:'Trois moyens se complètent. Le <b>courant</b> qui traverse le plasma le chauffe comme un grille‑pain. L’<b>injection de neutres</b> tire des atomes très rapides qui cèdent leur énergie par collisions. Les <b>ondes radio</b> chauffent le plasma comme un four à micro‑ondes géant.',f:'ITER prévoit 50 MW de chauffage extérieur.',
+  s:`<ellipse cx="114" cy="62" rx="38" ry="44" fill="url(#pgs)">${op('.55;1;.55','1.4')}</ellipse><path d="M4,30 q8,-12 16,0 t16,0 t16,0 t16,0" fill="none" stroke="var(--cu)" stroke-width="3" stroke-dasharray="6 4"><animate attributeName="stroke-dashoffset" from="20" to="0" dur=".6s" repeatCount="indefinite"/></path>${[0,1,2].map(i=>`<circle r="4" fill="var(--steel)">${mv('M4,62 L78,62',.9,`begin="${-i*.3}s"`)}</circle>`).join('')}<path d="M8,100 h56" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 6"><animate attributeName="stroke-dashoffset" from="28" to="0" dur=".7s" repeatCount="indefinite"/></path>${T(36,20,'ondes','middle','var(--cu)')}${T(38,54,'neutres','middle','var(--steel)')}${T(36,120,'courant')}`},
+ {t:'Confiner le plasma avec des aimants',z:['mag','pl'],d:'Aucun matériau ne résiste à 150 millions de degrés : le plasma ne doit toucher aucune paroi. Ses particules étant chargées, elles s’enroulent autour des lignes de champ magnétique. Les <b>bobines</b> et le courant du plasma tordent ces lignes en hélice autour de l’anneau : les particules tournent sans fin dans cette cage invisible.',f:'Les aimants sont refroidis à l’hélium liquide (−269 °C) pour devenir supraconducteurs, à quelques mètres du plasma.',
+  s:`<ellipse cx="80" cy="64" rx="70" ry="34" fill="none" stroke="var(--steel)" stroke-width="22" stroke-opacity=".2"/><path d="${helix}" fill="none" stroke="var(--pink)" stroke-width="1.5" stroke-opacity=".6"/>${[0,1,2].map(i=>`<circle r="4.5" fill="var(--pink)">${mv(helix,5,`begin="${-i*1.66}s"`)}</circle>`).join('')}${[0,1.57,3.14,4.71].map(a=>`<rect x="${80+86*Math.cos(a)-5}" y="${64+48*Math.sin(a)-9}" width="10" height="18" rx="2" fill="var(--cu)" transform="rotate(${a*57.3+90} ${80+86*Math.cos(a)} ${64+48*Math.sin(a)})"/>`).join('')}`},
+ {t:'La fusion des noyaux',z:['pl'],d:'À cette température, les noyaux filent à plus de 1 000 km/s et vainquent leur répulsion électrique. Un deutérium et un tritium fusionnent en un noyau d’<b>hélium 4</b> et libèrent un <b>neutron</b>. Les produits pèsent un peu moins lourd que les réactifs : cette masse manquante devient de l’énergie, selon E = mc².',f:'D + T → He‑4 (3,5 MeV) + neutron (14,1 MeV). Total : 17,6 MeV par réaction.',
+  s:`<g>${nuc(14,62,1)}${nuc(26,62)}<animateTransform attributeName="transform" type="translate" values="0 0;48 0;48 0" keyTimes="0;.4;1" dur="3s" repeatCount="indefinite"/>${op('1;1;0;0','3','0;.42;.43;1')}</g><g>${nuc(130,56,1)}${nuc(142,56)}${nuc(136,68)}<animateTransform attributeName="transform" type="translate" values="0 0;-52 0;-52 0" keyTimes="0;.4;1" dur="3s" repeatCount="indefinite"/>${op('1;1;0;0','3','0;.42;.43;1')}</g><circle cx="80" cy="62" r="26" fill="var(--volt)">${op('0;0;.9;0;0','3','0;.4;.46;.6;1')}</circle><g>${nuc(74,56,1)}${nuc(86,56)}${nuc(74,68)}${nuc(86,68,1)}<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -36" keyTimes="0;.45;1" dur="3s" repeatCount="indefinite"/>${op('0;0;1;1','3','0;.44;.45;1')}</g><g>${nuc(80,62)}<animateTransform attributeName="transform" type="translate" values="0 0;0 0;76 44" keyTimes="0;.45;1" dur="3s" repeatCount="indefinite"/>${op('0;0;1;1','3','0;.44;.45;1')}</g>${T(20,90,'D')}${T(136,90,'T')}${T(80,120,'+ 17,6 MeV','middle','var(--pink)')}`},
+ {t:'L’hélium chauffe, le neutron s’échappe',z:['pl','blk'],d:'Le noyau d’hélium est chargé : il reste piégé par le champ magnétique et réchauffe le plasma (20 % de l’énergie). Quand cet auto‑chauffage suffit, on parle d’<b>ignition</b>. Le <b>neutron</b>, sans charge, traverse les lignes de champ et fonce vers les parois avec 80 % de l’énergie.',f:'Le rapport puissance de fusion / puissance de chauffage s’appelle le facteur Q. Une centrale rentable doit dépasser Q ≈ 30.',
+  s:`<ellipse cx="62" cy="62" rx="46" ry="50" fill="var(--pinkSoft)" stroke="var(--pink)" stroke-width="2"/><g>${mv(ell(62,62,24,30),2.2)}${nuc(-6,-6,1)}${nuc(6,-6)}${nuc(-6,6)}${nuc(6,6,1)}</g>${[0,1].map(i=>`<circle r="6" fill="var(--n)">${mv('M62,62 L150,'+(20+i*70),1.4,`begin="${-i*.7}s"`)}</circle>`).join('')}<rect x="150" y="4" width="8" height="116" fill="var(--steel)"/>${T(62,116,'hélium piégé','middle','var(--pink)')}`},
+ {t:'La couverture récupère la chaleur et le tritium',z:['blk','loop','fuel'],d:'Les neutrons sont stoppés dans la <b>couverture</b>, une paroi d’environ un mètre qui tapisse la chambre. En ralentissant, ils la chauffent à 300‑600 °C ; un fluide (eau, hélium ou métal liquide) emporte cette chaleur. La couverture contient du lithium : un neutron qui le frappe le transforme en tritium et hélium, que l’on récupère et réinjecte.',f:'n + Li‑6 → T + He‑4. Chaque fusion consomme un tritium et doit en régénérer au moins un.',
+  s:`<rect x="70" y="8" width="42" height="108" rx="4" fill="var(--steelSoft)" stroke="var(--steel)" stroke-width="2"/><circle r="6" fill="var(--n)">${mv('M6,60 L76,60',2.4)}${op('1;1;0;0','2.4','0;.48;.5;1')}</circle><circle cx="88" cy="60" r="11" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>${T(88,64,'Li')}<g>${mv('M100,54 L138,26',2.4)}${op('0;0;1;1','2.4','0;.5;.51;1')}${nuc(0,0,1)}</g><g>${mv('M100,66 L138,94',2.4)}${op('0;0;1;1','2.4','0;.5;.51;1')}${nuc(0,0,1)}</g>${T(150,30,'T','middle','var(--pink)')}${T(150,112,'He')}${[30,92].map(y=>`<path d="M60,${y+8} q4,-6 0,-12 t0,-12" fill="none" stroke="var(--cu)" stroke-width="2">${op('0;1;0','1.2')}</path>`).join('')}`},
+ {t:'Le divertor évacue les cendres',z:['div','pl'],d:'L’hélium refroidi « étouffe » le plasma : c’est la cendre de la réaction. Les lignes de champ du bord sont détournées vers le bas, sur le <b>divertor</b>, des plaques en tungstène qui reçoivent l’hélium et les impuretés. Des pompes les aspirent.',f:'Le divertor encaisse 10 à 20 MW par m², plus que la surface du Soleil.',
+  s:`<path d="M30,10 C30,58 54,72 80,78 C106,72 130,58 130,10" fill="var(--pinkSoft)" stroke="var(--pink)" stroke-width="2"/><path d="M80,78 L52,104 M80,78 L108,104" stroke="var(--pink)" stroke-width="2" stroke-dasharray="4 3"/>${[0,1,2,3].map(i=>`<circle r="3.5" fill="var(--volt)">${mv(i%2?'M60,40 Q80,78 108,104':'M100,40 Q80,78 52,104',1.6,`begin="${-i*.4}s"`)}</circle>`).join('')}<path d="M36,98 L56,112 L80,102 L104,112 L124,98" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>${T(80,40,'plasma','middle','var(--pink)')}`},
+ {t:'De la chaleur à la vapeur, puis à la turbine',z:['loop','ex','tur'],d:'La suite est celle d’une centrale classique. Le fluide chaud passe dans le <b>générateur de vapeur</b> et fait bouillir de l’eau. La vapeur sous pression fait tourner la <b>turbine</b>, puis elle est refroidie dans le <b>condenseur</b> grâce à l’eau de la tour de refroidissement (ou d’une rivière) et repart en eau vers le générateur.',f:'Ce qui sort de la tour, c’est de la vapeur d’eau, pas de la fumée.',
+  s:`<rect x="6" y="36" width="34" height="56" rx="5" fill="var(--bg)" stroke="var(--cu)" stroke-width="2"/><path d="M14,82 q6,-10 0,-20 t0,-20" stroke="var(--cu)" stroke-width="2" fill="none"/><path d="M40,58 H70" stroke="var(--steam)" stroke-width="6"/><path d="M40,58 H70" stroke="#fff" stroke-width="2" class="flow"/><path d="M70,42 L112,32 L112,88 L70,78 Z" fill="var(--steelSoft)" stroke="var(--steel)" stroke-width="2"/><g transform="translate(92,60)"><g>${spin(1)}<path d="M0,0 L4,-18 L-3,-17 Z M0,0 L18,4 L17,-3 Z M0,0 L-4,18 L3,17 Z M0,0 L-18,-4 L-17,3 Z" fill="var(--steel)"/></g></g>${[0,1,2].map(i=>`<circle cx="${136+i*4}" r="7" fill="var(--steam)"><animate attributeName="cy" values="74;20" dur="2.4s" begin="${-i*.8}s" repeatCount="indefinite"/>${op('.8;0','2.4')}</circle>`).join('')}<path d="M124,112 C130,96 130,88 126,78 L150,78 C146,88 146,96 152,112 Z" fill="var(--bg)" stroke="var(--n)" stroke-width="2"/>${T(23,112,'vapeur')}${T(92,112,'turbine')}`},
+ {t:'L’électricité part sur le réseau',z:['tur','grid'],d:'La turbine entraîne l’<b>alternateur</b> qui transforme la rotation en courant électrique, comme une dynamo de vélo géante. Un transformateur élève la tension et l’électricité part sur les lignes à haute tension. Une partie revient alimenter la centrale elle‑même : aimants, chauffage, pompes, cryogénie.',f:'Environ un tiers de la chaleur devient de l’électricité, comme dans les centrales à fission.',
+  s:`<rect x="8" y="40" width="46" height="42" rx="6" fill="var(--cu)"/><g transform="translate(31,61)"><g>${spin(1)}<circle r="13" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M-13,0 H13 M0,-13 V13" stroke="#fff" stroke-width="2.5"/></g></g><path d="M54,56 L98,30 L150,44" fill="none" stroke="var(--volt)" stroke-width="2.5"/>${[0,1,2].map(i=>`<circle r="3.5" fill="var(--volt)">${mv('M54,56 L98,30 L150,44',1.5,`begin="${-i*.5}s"`)}</circle>`).join('')}<path d="M98,24 L84,112 M98,24 L112,112 M88,90 L108,90 M91,64 L105,64 M85,36 H111" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M128,84 l14,-12 l14,12 v26 h-28 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><rect x="137" y="90" width="10" height="9" fill="var(--volt)">${op('1;.3;1','1.6')}</rect>${T(31,104,'alternateur')}`}
+];
+const overview={t:'Vue d’ensemble de la centrale',d:'Le combustible entre à gauche dans le <b>tokamak</b>, où il fusionne dans le plasma rose. Les neutrons chauffent la couverture ; un fluide chaud (cuivre) emporte cette chaleur vers le générateur de vapeur et revient refroidi (bleu). La vapeur fait tourner la turbine et l’alternateur, et l’électricité part sur le réseau.',f:'Appuyez sur Lecture ou choisissez une étape de 1 à 10.',
+  s:steps[4].s};
+$('#chips').innerHTML=steps.map((_,i)=>`<button data-i="${i}" aria-label="Étape ${i+1} : ${steps[i].t}">${i+1}</button>`).join('');
+const plant=$('#plant'),mini=$('#mini');let cur=-1,timer=null,t0=0;const DUR=9000;
+function show(i){
+ cur=i;const x=i<0?overview:steps[i];
+ $('#sk').textContent=i<0?'Les 10 étapes':`Étape ${i+1} sur 10`;$('#st').textContent=x.t;$('#sd').innerHTML=x.d;$('#sf').textContent=x.f;
+ mini.innerHTML=x.s;if(rm)mini.pauseAnimations();
+ plant.classList.toggle('focus',i>=0);
+ for(const g of plant.querySelectorAll('.z'))g.classList.toggle('on',i>=0&&x.z.includes(g.id.slice(2)));
+ for(const b of document.querySelectorAll('#chips button'))b.classList.toggle('on',+b.dataset.i===i);
+}
+function frame(){if(!timer)return;const p=(performance.now()-t0)/DUR;$('#bar').style.width=Math.min(p,1)*100+'%';if(p>=1){if(cur>=9){stop();return}t0=performance.now();show(cur+1)}timer=requestAnimationFrame(frame)}
+function play(){if(cur>=9||cur<0)show(0);t0=performance.now();$('#play').textContent='❚❚ Pause';timer=requestAnimationFrame(frame)}
+function stop(){cancelAnimationFrame(timer);timer=null;$('#play').textContent='▶ Lecture';$('#bar').style.width='0'}
+$('#play').addEventListener('click',()=>timer?stop():play());
+$('#next').addEventListener('click',()=>{stop();show(Math.min(cur+1,9))});
+$('#prev').addEventListener('click',()=>{stop();show(Math.max(cur-1,-1))});
+$('#all').addEventListener('click',()=>{stop();show(-1)});
+for(const b of document.querySelectorAll('#chips button'))b.addEventListener('click',()=>{stop();show(+b.dataset.i)});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){stop();show(Math.min(cur+1,9))}if(e.key==='ArrowLeft'){stop();show(Math.max(cur-1,-1))}});
+show(-1);
+if(rm)plant.pauseAnimations();
+
+/* ---- Calculateur ---- */
+const g=$('#g'),fmt=(v,d=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d});
+const unitE=mwh=>mwh>=1e6?fmt(mwh/1e6,1)+' TWh':mwh>=1e3?fmt(mwh/1e3,1)+' GWh':fmt(mwh,0)+' MWh';
+function calc(grams){
+ const j=grams*3.38e11,mwh=j/3.6e9,el=mwh*.35,coal=j/2.9e7/1000;
+ $('#gv').textContent=grams>=1000?fmt(grams/1000,2)+' kg':fmt(grams,grams<10?1:0)+' g';
+ $('#o1').textContent=unitE(mwh);$('#o2').textContent=unitE(el);
+ $('#o3').textContent=fmt(coal,coal<100?1:0)+' t';$('#o4').textContent=fmt(Math.round(el/4.7));
+}
+g.addEventListener('input',()=>calc(10**+g.value));
+for(const b of document.querySelectorAll('[data-g]'))b.addEventListener('click',()=>{const v=+b.dataset.g;g.value=Math.log10(v);calc(v)});
+calc(1);
+}
+</script>
+</body>
+</html>
