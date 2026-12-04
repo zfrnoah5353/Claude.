@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsars, magnétars, trous noirs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE explainer animé, même planche que la page fusion, mais le schéma se passe dans le ciel
+   IDEA une carte des destins d'étoiles comme un arbre généalogique céleste, chaque nœud vivant
+   PICTURE carte animée : étoile massive → supergéante → effondrement → supernova → étoile à neutrons (pulsar, magnétar) ou trou noir → supermassif → quasar
+   COLOUR page blanche / nuit ; scène toujours nuit profonde ; rose plasma en accent, orange stellaire, cyan des étoiles à neutrons
+   TYPE Archivo 800 + Archivo
+   LAYOUT titre et chiffres, carte pleine largeur, lecteur avec grande scène animée ; téléphone : carte défilable, scène puis texte */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e13);--ink:light-dark(#13141b,#ecebf3);--mute:light-dark(#5a5d6b,#a3a5b4);--line:light-dark(#e2e3e8,#262833);--panel:light-dark(#f4f4f7,#161821);--pink:light-dark(#d81b60,#ff4f8b);--pinkSoft:light-dark(#fde6ee,#3a1424);--hot:light-dark(#d9661f,#ff9a3d);--cy:light-dark(#0f8fb8,#5fd4ff);--sky:#090a14;--skyInk:#eceaf5;--skyMute:#9a9db2}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px)}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:12px}
+h3{font-size:24px;margin-bottom:8px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:22px}
+.lede{font-size:18px;color:var(--mute);margin-top:12px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.figs div{background:var(--bg);padding:12px 16px}
+.figs b{display:block;font-size:clamp(22px,2.4vw,30px);font-weight:800;white-space:nowrap;color:var(--pink);line-height:1.1}
+.figs span{font-size:14px;color:var(--mute)}
+.stage{background:var(--sky);border-radius:18px;overflow:hidden;color:var(--skyInk)}
+.sc{overflow-x:auto}
+#map{display:block;width:100%;min-width:760px;height:auto}
+svg text{font-family:Archivo,sans-serif}
+#map text{font-size:19px;font-weight:700;fill:var(--skyInk);paint-order:stroke;stroke:var(--sky);stroke-width:5px}
+#map text.s{font-size:15px;font-weight:500;fill:var(--skyMute)}
+.z{transition:opacity .5s;cursor:pointer}
+#map.focus .z{opacity:.18}
+#map.focus .z.on{opacity:1}
+.player{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;padding:22px clamp(16px,3vw,32px) 26px;border-top:1px solid #1d2033;background:var(--bg);color:var(--ink);align-items:start}
+.scene{background:var(--sky);border-radius:14px;overflow:hidden}
+.scene svg{width:100%;height:auto;display:block}
+.k{font-size:14px;font-weight:700;color:var(--pink)}
+.fact{font-size:15px;color:var(--mute);border-left:3px solid var(--hot);padding-left:10px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--pink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button.play{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700;min-width:120px}
+.chips button{min-width:44px;padding:0;font-weight:700}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:3px;background:var(--line);border-radius:2px;margin:-6px 0 14px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pink)}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:8px;background:var(--panel)}
+.nav a:hover,.nav a:focus-visible{background:var(--pinkSoft);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;align-items:center;background:var(--panel);border-radius:16px;padding:clamp(20px,3vw,36px)}
+label{font-weight:700;display:block;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--pink);height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.res{background:var(--bg);border-radius:14px;padding:18px}
+.res b.big{display:block;font-size:clamp(28px,3.4vw,42px);font-weight:800;line-height:1.1;color:var(--pink)}
+.res .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:12px}
+.res .row b{display:block;font-size:22px;white-space:nowrap}
+.res .row span{font-size:14px;color:var(--mute)}
+.scale{display:flex;height:34px;border-radius:8px;overflow:hidden;margin-top:16px;position:relative;font-size:13px;font-weight:700}
+.scale div{display:grid;place-items:center;color:#fff;white-space:nowrap;overflow:hidden}
+.scale i{position:absolute;top:-6px;bottom:-6px;width:4px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .2s}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--mute);margin-top:4px}.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.small{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px;color:var(--mute);font-weight:500}
+tbody th{font-weight:700;white-space:nowrap}
+.tl{display:grid;border-left:2px solid var(--line);margin-left:6px}
+.tl div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:16px;padding:9px 0 9px 20px;position:relative}
+.tl div::before{content:"";position:absolute;left:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--cy)}
+.tl b{font-size:18px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+footer{border-top:1px solid var(--line)}
+@media(max-width:900px){.top,.tool,.two,.player{grid-template-columns:minmax(0,1fr)}.scene{max-width:520px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack th{padding-inline-start:0}.tl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Pulsars, magnétars, trous noirs et quasars</h1>
+<p class="lede">Tous naissent de la mort d'étoiles géantes ou de la croissance de trous noirs. La masse décide du destin : plus l'étoile est lourde, plus son cadavre est extrême. Appuyez sur Lecture pour suivre les 10 étapes.</p>
+</div>
+<div class="figs">
+<div><b>20 km</b><span>diamètre d'une étoile à neutrons de 1,4 Soleil</span></div>
+<div><b>1 milliard t</b><span>pour une cuillère à café de sa matière</span></div>
+<div><b>10<sup>11</sup> T</b><span>champ d'un magnétar, 10 000 milliards d'aimants de frigo</span></div>
+<div><b>× 1 000</b><span>un quasar brillant peut éclipser 1 000 Voies lactées</span></div>
+</div>
+</div>
+
+<div class="stage">
+<div class="sc">
+<svg id="map" viewBox="0 0 1200 410" role="img" aria-label="Carte animée des destins d'une étoile massive : supergéante, effondrement, supernova, étoile à neutrons, pulsar, magnétar, trou noir, trou noir supermassif, quasar">
+<defs>
+<radialGradient id="gStar"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#ffe7a8"/><stop offset="1" stop-color="#ff9a3d"/></radialGradient>
+<radialGradient id="gRed"><stop offset="0" stop-color="#ffd2a1"/><stop offset=".5" stop-color="#ff7a45"/><stop offset="1" stop-color="#b8321e"/></radialGradient>
+<radialGradient id="gNS"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#bfeeff"/><stop offset="1" stop-color="#4fb8e8"/></radialGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="gSN"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#ffd27a"/><stop offset=".7" stop-color="#ff4f8b" stop-opacity=".6"/><stop offset="1" stop-color="#ff4f8b" stop-opacity="0"/></radialGradient>
+<linearGradient id="gDisk" x1="0" x2="1"><stop offset="0" stop-color="#ff4f8b"/><stop offset=".5" stop-color="#fff3c4"/><stop offset="1" stop-color="#ff9a3d"/></linearGradient>
+</defs>
+<g id="stars"></g>
+<g id="links"></g>
+<g id="nodes"></g>
+</svg>
+</div>
+
+<div class="player">
+<div class="scene"><svg id="scene" viewBox="0 0 320 220" aria-hidden="true"></svg></div>
+<div>
+<div class="ctrl">
+<button class="play" id="play">▶ Lecture</button>
+<button id="prev" aria-label="Étape précédente">◀</button>
+<button id="next" aria-label="Étape suivante">▶</button>
+<div class="chips" id="chips"></div>
+<button id="all">Vue d'ensemble</button>
+</div>
+<div class="bar"><i id="bar"></i></div>
+<div class="k" id="sk"></div>
+<h3 id="st"></h3>
+<p id="sd"></p>
+<p class="fact" id="sf"></p>
+</div>
+</div>
+</div>
+</div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+<a href="#masse">Quelle étoile devient quoi</a><a href="#comparer">Comparer</a><a href="#decouvertes">Découvertes</a>
+</nav>
+
+<section class="band" id="masse">
+<div class="wrap">
+<div class="tool">
+<div>
+<h2>Quelle étoile devient quoi ?</h2>
+<p>Choisissez la masse d'une étoile à sa naissance, en masses solaires (M☉). Plus elle est lourde, plus elle vit vite et plus son reste est compact.</p>
+<label for="m">Masse de départ : <span id="mv">15 M☉</span></label>
+<input type="range" id="m" min="0" max="1" step="0.001">
+<div class="presets"><button data-m="1">Soleil</button><button data-m="12">Bételgeuse (~12)</button><button data-m="20">20 M☉</button><button data-m="50">50 M☉</button></div>
+</div>
+<div class="res">
+<div class="small">Destin final</div>
+<b class="big" id="r1">–</b>
+<p id="r2" style="margin-top:6px"></p>
+<div class="row">
+<div><b id="r3">–</b><span>durée de vie, environ</span></div>
+<div><b id="r4">–</b><span>taille du reste</span></div>
+</div>
+<div class="scale" id="scale"><i id="mk"></i></div>
+<div class="ticks" id="ticks"></div>
+</div>
+</div>
+<p class="small" style="margin-top:10px">Les seuils sont approximatifs : la composition chimique, la rotation et une étoile compagne peuvent les déplacer.</p>
+</div>
+</section>
+
+<section class="band" id="comparer" style="padding-top:0">
+<div class="wrap">
+<h2>Les quatre monstres côte à côte</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Objet</th><th>Taille</th><th>Masse</th><th>Champ magnétique</th><th>Rotation</th><th>Exemple</th></tr></thead>
+<tbody>
+<tr><th>Pulsar</th><td>~20 km</td><td>1,2 à 2,3 M☉</td><td>10<sup>4</sup> à 10<sup>9</sup> T</td><td>jusqu'à 716 tours/s</td><td>Pulsar du Crabe, 30 tours/s</td></tr>
+<tr><th>Magnétar</th><td>~20 km</td><td>~1,4 M☉</td><td>10<sup>9</sup> à 10<sup>11</sup> T</td><td>lente : 1 tour en 2 à 12 s</td><td>SGR 1806‑20</td></tr>
+<tr><th>Trou noir stellaire</th><td>~60 km d'horizon pour 10 M☉</td><td>3 à ~100 M☉</td><td>porté par le disque autour</td><td>peut frôler la vitesse de la lumière</td><td>Cygnus X‑1, ~21 M☉</td></tr>
+<tr><th>Trou noir supermassif</th><td>25 millions de km pour Sgr A*</td><td>10<sup>5</sup> à 10<sup>10</sup> M☉</td><td>porté par le disque autour</td><td>variable</td><td>Sgr A*, M87*</td></tr>
+<tr><th>Quasar</th><td>disque de quelques jours‑lumière</td><td>trou noir de 10<sup>8</sup> à 10<sup>10</sup> M☉</td><td>jets canalisés par le champ</td><td>disque à une fraction de la vitesse de la lumière</td><td>3C 273, à 2,4 milliards d'années‑lumière</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="decouvertes" style="padding-top:0">
+<div class="wrap two">
+<div>
+<h2>Comment on les a découverts</h2>
+<p>Aucun de ces objets ne se voit à l'œil nu. On les repère par leurs effets : des impulsions radio d'une régularité d'horloge, des éclairs de rayons gamma, des étoiles qui tournent autour de rien, ou un point de lumière plus brillant que toute sa galaxie.</p>
+<p>Depuis 2015, on « entend » aussi leurs collisions grâce aux ondes gravitationnelles, et depuis 2019 on photographie l'ombre des trous noirs supermassifs.</p>
+</div>
+<div class="tl">
+<div><b>1054</b><span>Des astronomes chinois notent une « étoile invitée » : la supernova qui a laissé le pulsar du Crabe.</span></div>
+<div><b>1963</b><span>Maarten Schmidt comprend que 3C 273 est un quasar très lointain.</span></div>
+<div><b>1967</b><span>Jocelyn Bell Burnell découvre le premier pulsar, surnommé d'abord LGM‑1, « petits hommes verts ».</span></div>
+<div><b>1971</b><span>Cygnus X‑1 devient le premier trou noir stellaire reconnu.</span></div>
+<div><b>1979</b><span>Sursaut géant du 5 mars, expliqué plus tard (1992) par l'idée de magnétar.</span></div>
+<div><b>2004</b><span>Le magnétar SGR 1806‑20 lance un éclair qui perturbe l'ionosphère terrestre, à 50 000 années‑lumière.</span></div>
+<div><b>2015</b><span>LIGO détecte les ondes gravitationnelles de deux trous noirs qui fusionnent.</span></div>
+<div><b>2017</b><span>Fusion de deux étoiles à neutrons, vue en ondes gravitationnelles et en lumière : une usine à or.</span></div>
+<div><b>2019</b><span>Première image d'un trou noir : M87*. Celle de Sgr A*, au centre de notre galaxie, suit en 2022.</span></div>
+</div>
+</div>
+</section>
+
+<footer class="band small">
+<div class="wrap">Schémas simplifiés, pas à l'échelle. Valeurs arrondies, d'après la NASA, l'ESA, l'Event Horizon Telescope et le CNRS.</div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const R=(a,b)=>a+rnd()*(b-a);
+const starfield=(W,H,n)=>Array.from({length:n},()=>`<circle cx="${R(0,W).toFixed(0)}" cy="${R(0,H).toFixed(0)}" r="${R(.4,1.4).toFixed(1)}" fill="#fff" opacity="${R(.2,.8).toFixed(2)}"/>`).join('');
+const an=(attr,vals,dur,extra='')=>`<animate attributeName="${attr}" values="${vals}" dur="${dur}s" repeatCount="indefinite" ${extra}/>`;
+const spin=(d,cx=0,cy=0,rev)=>`<animateTransform attributeName="transform" type="rotate" from="${rev?360:0} ${cx} ${cy}" to="${rev?0:360} ${cx} ${cy}" dur="${d}s" repeatCount="indefinite"/>`;
+const mv=(path,dur,extra='')=>`<animateMotion dur="${dur}s" repeatCount="indefinite" path="${path}" ${extra}/>`;
+const ell=(x,y,rx,ry)=>`M${x-rx},${y} a${rx},${ry} 0 1 0 ${2*rx},0 a${rx},${ry} 0 1 0 ${-2*rx},0`;
+const spiral=(cx,cy,r0,turns,sq=.45)=>{let d='';const N=80;for(let i=0;i<=N;i++){const t=i/N,a=t*turns*6.283,r=r0*(1-t)+2;d+=`${i?'L':'M'}${(cx+r*Math.cos(a)).toFixed(1)},${(cy+r*sq*Math.sin(a)).toFixed(1)}`}return d};
+
+/* ---- Icônes de la carte (centrées en 0,0) ---- */
+const icon={
+ star:`<circle r="44" fill="url(#gGlow)">${an('r','40;48;40',3)}</circle><circle r="26" fill="url(#gStar)"/>`,
+ super:`<circle r="40" fill="url(#gRed)">${an('r','38;42;38',4)}</circle><circle r="26" fill="none" stroke="#ffd2a1" stroke-opacity=".5"/><circle r="15" fill="none" stroke="#fff3c4" stroke-opacity=".6"/><circle r="6" fill="#c9ccd8"/>`,
+ collapse:`<circle r="28" fill="none" stroke="#ff9a3d" stroke-width="2" stroke-dasharray="4 4">${an('r','34;6;34',2.2)}</circle><circle r="8" fill="#c9ccd8">${an('r','14;4;14',2.2)}</circle>${[0,90,180,270].map(a=>`<path d="M0,-40 l-5,8 h10 Z" fill="#ff9a3d" transform="rotate(${a})"/>`).join('')}`,
+ sn:`<circle r="10" fill="url(#gSN)">${an('r','6;44',1.8)}${an('opacity','1;0',1.8)}</circle><circle r="10" fill="none" stroke="#ff4f8b" stroke-width="3">${an('r','8;40',1.8,'begin="-.9s"')}${an('opacity','1;0',1.8,'begin="-.9s"')}</circle><circle r="6" fill="#fff"/>`,
+ ns:`<circle r="22" fill="url(#gGlow)"/><circle r="10" fill="url(#gNS)"/><ellipse rx="10" ry="10" fill="none" stroke="#4fb8e8" stroke-width="1.5">${an('rx','10;1;10',.8)}</ellipse>`,
+ pulsar:`<g>${spin(1.2)}<path d="M0,0 L-9,-44 L9,-44 Z M0,0 L-9,44 L9,44 Z" fill="#5fd4ff" opacity=".65" transform="rotate(25)"/></g><circle r="9" fill="url(#gNS)"/>`,
+ magnetar:`${[14,22,30].map((r,i)=>`<ellipse cx="${r}" rx="${r}" ry="${r*.6}" fill="none" stroke="#ff4f8b" stroke-width="1.5">${an('stroke-opacity','.3;1;.3',1.5,`begin="${-i*.4}s"`)}</ellipse><ellipse cx="${-r}" rx="${r}" ry="${r*.6}" fill="none" stroke="#ff4f8b" stroke-width="1.5">${an('stroke-opacity','.3;1;.3',1.5,`begin="${-i*.4}s"`)}</ellipse>`).join('')}<circle r="9" fill="url(#gNS)"/><circle r="12" fill="#fff" opacity="0">${an('opacity','0;0;.9;0',3,'keyTimes="0;.8;.85;1"')}${an('r','10;10;40;10',3,'keyTimes="0;.8;.9;1"')}</circle>`,
+ bh:`<ellipse rx="40" ry="11" fill="none" stroke="url(#gDisk)" stroke-width="6" opacity=".9"/><circle r="15" fill="#000" stroke="#ff9a3d" stroke-width="2.5"/><circle r="2.5" fill="#ffe7a8">${mv(spiral(0,0,40,3,.28),2.6)}</circle>`,
+ smbh:`<g>${spin(30)}${Array.from({length:40},(_,i)=>{const a=i*.5,r=6+i*.9;return `<circle cx="${(r*Math.cos(a)).toFixed(1)}" cy="${(r*Math.sin(a)*.55).toFixed(1)}" r="1.4" fill="#c9d6ff"/><circle cx="${(-r*Math.cos(a)).toFixed(1)}" cy="${(-r*Math.sin(a)*.55).toFixed(1)}" r="1.4" fill="#c9d6ff"/>`}).join('')}</g><circle r="9" fill="#000" stroke="#ff9a3d" stroke-width="2"/>`,
+ quasar:`<path d="M0,0 V-50 M0,0 V50" stroke="#5fd4ff" stroke-width="4" stroke-dasharray="6 6">${an('stroke-dashoffset','12;0',.4)}</path><ellipse rx="36" ry="10" fill="url(#gDisk)">${an('opacity','.75;1;.75',1.2)}</ellipse><circle r="8" fill="#000"/><circle r="30" fill="url(#gGlow)">${an('opacity','.4;1;.4',1.2)}</circle>`
+};
+const nodes=[
+ ['star',90,170,'Étoile massive'],['super',250,170,'Supergéante'],['collapse',410,170,'Effondrement'],['sn',570,170,'Supernova'],
+ ['ns',760,110,'Étoile à neutrons'],['pulsar',960,64,'Pulsar'],['magnetar',1120,150,'Magnétar'],['bh',760,300,'Trou noir'],['smbh',960,320,'Trou noir supermassif'],['quasar',1120,300,'Quasar']
+];
+const P={};for(const [id,x,y] of nodes)P[id]=[x,y];
+const link=(a,b,lab,dash)=>{const [x1,y1]=P[a],[x2,y2]=P[b],mx=(x1+x2)/2;return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="#3a3f5c" stroke-width="3" ${dash?'stroke-dasharray="6 7"':''}/><circle r="3.5" fill="#ff4f8b">${mv(`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,3,`begin="${-rnd()*3}s"`)}</circle>`};
+$('#stars').innerHTML=starfield(1200,410,140);
+$('#links').innerHTML=link('star','super')+link('super','collapse')+link('collapse','sn')+link('sn','ns')+link('ns','pulsar')+link('ns','magnetar')+link('sn','bh')+link('bh','smbh','',1)+link('smbh','quasar')
+ +`<text x="640" y="120" class="s">8 à ~20 M☉</text><text x="640" y="262" class="s">plus de ~20 M☉</text><text x="790" y="388" class="s" text-anchor="middle">croissance au centre</text><text x="790" y="406" class="s" text-anchor="middle">des galaxies</text><text x="1000" y="172" class="s" text-anchor="middle">1 sur 10 environ</text>`;
+$('#nodes').innerHTML=nodes.map(([id,x,y,lab],i)=>`<g class="z" id="z-${id}" data-i="${i}"><g transform="translate(${x},${y})">${icon[id]}</g><text x="${x+(id==='pulsar'?40:0)}" y="${y+(id==='pulsar'?7:56)}" text-anchor="${id==='pulsar'?'start':'middle'}">${lab}</text></g>`).join('');
+
+/* ---- Grandes scènes par étape (viewBox 320x220) ---- */
+const bgS=starfield(320,220,40);
+const L=(x,y,t,a='middle',c='#eceaf5',s=13)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${s}" font-weight="700" fill="${c}" style="paint-order:stroke;stroke:#090a14;stroke-width:4px">${t}</text>`;
+const arrowIn=(cx,cy,r1,r2,a,c,dur,begin)=>{const x1=cx+r1*Math.cos(a),y1=cy+r1*Math.sin(a),x2=cx+r2*Math.cos(a),y2=cy+r2*Math.sin(a);return `<g>${an('opacity','0;1;0',dur,`begin="${begin}s"`)}<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="3"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="4" fill="${c}"/></g>`};
+const shells=[['H',92,'#ff9a3d'],['He',76,'#ffb86b'],['C',61,'#ffd27a'],['O',47,'#e8e2a8'],['Si',33,'#bcc6d8'],['Fe',18,'#8f97ab']];
+const steps=[
+ {z:['star'],t:'Une étoile massive brûle son hydrogène',d:'Tout commence par une étoile au moins <b>8 fois plus lourde que le Soleil</b>. En son cœur, la fusion transforme l’hydrogène en hélium. La chaleur produite pousse vers l’extérieur et équilibre la <b>gravité</b> qui veut tout écraser. Cet équilibre dure quelques millions d’années seulement, contre 10 milliards pour le Soleil.',f:'Plus une étoile est massive, plus elle brûle vite : 20 Soleils de masse vivent environ 8 millions d’années.',
+  s:`<circle cx="160" cy="110" r="96" fill="url(#gGlow)">${an('r','90;100;90',3)}</circle><circle cx="160" cy="110" r="62" fill="url(#gStar)"/>${[0,1,2,3,4,5].map(i=>{const a=i*1.047;return arrowIn(160,110,104,70,a,'#5fd4ff',3,0)+arrowIn(160,110,40,74,a+.52,'#ff4f8b',3,-1.5)}).join('')}<circle cx="160" cy="110" r="12" fill="#fff">${an('r','10;14;10',.7)}</circle>${L(40,24,'gravité','start','#5fd4ff')}${L(280,24,'pression','end','#ff4f8b')}${L(160,210,'cœur : H → He','middle','#eceaf5',12)}`},
+ {z:['super'],t:'Elle gonfle en supergéante, en pelure d’oignon',d:'Quand l’hydrogène du cœur s’épuise, le cœur se contracte, chauffe et fusionne l’hélium en carbone, puis le carbone, le néon, l’oxygène et le silicium. L’étoile se structure en <b>couches</b>, chacune brûlant un élément différent, et ses couches externes gonflent jusqu’à 1 000 fois le rayon du Soleil.',f:'Chaque étape est plus courte : le silicium ne brûle qu’environ une journée avant de laisser un cœur de fer.',
+  s:`<circle cx="130" cy="112" r="104" fill="url(#gRed)" opacity=".35">${an('r','100;108;100',5)}</circle>${shells.map(([e,r,c],i)=>`<circle cx="130" cy="112" r="${r}" fill="${c}" opacity="${.35+i*.1}"/>`).join('')}${shells.map(([e,r],i)=>{const y=112-r+(i===5?18:9);return `<line x1="${130+6}" y1="${y-4}" x2="248" y2="${30+i*28}" stroke="#eceaf5" stroke-opacity=".35"/>`+L(256,34+i*28,e==='Fe'?'Fe (fer)':e,'start','#eceaf5',12)}).join('')}<circle cx="130" cy="112" r="18" fill="#8f97ab">${an('r','17;19;17',1)}</circle>`},
+ {z:['collapse'],t:'Le cœur de fer s’effondre',d:'Le fer est un cul‑de‑sac : le fusionner <b>consomme</b> de l’énergie au lieu d’en produire. Plus rien ne retient la gravité. Quand le cœur de fer atteint environ 1,4 masse solaire, il s’effondre en <b>moins d’une seconde</b>, de la taille de la Terre à une boule de quelques dizaines de kilomètres, à près d’un quart de la vitesse de la lumière.',f:'Les électrons sont écrasés dans les protons : ils deviennent des neutrons et libèrent un torrent de neutrinos.',
+  s:`<circle cx="160" cy="110" r="100" fill="url(#gRed)" opacity=".25"/><circle cx="160" cy="110" r="70" fill="#8f97ab">${an('r','70;70;10;10',2.6,'keyTimes="0;.3;.7;1"')}</circle>${[0,1,2,3,4,5,6,7].map(i=>{const a=i*.785;return `<path d="M0,0 l-6,-10 h12 Z" fill="#ff9a3d" transform="translate(${(160+92*Math.cos(a)).toFixed(1)},${(110+92*Math.sin(a)).toFixed(1)}) rotate(${a*57.3-90})">${''}</path>`}).join('')}<circle cx="160" cy="110" r="6" fill="#fff">${an('opacity','0;0;1;1',2.6,'keyTimes="0;.65;.7;1"')}</circle>${L(160,24,'< 1 seconde','middle','#ff9a3d',14)}${L(160,212,'cœur de fer : 12 000 km → 30 km','middle','#eceaf5',12)}`},
+ {z:['sn'],t:'Rebond et explosion : la supernova',d:'Le cœur devient si dense qu’il se raidit d’un coup. La matière qui tombe <b>rebondit</b> dessus, et une onde de choc, aidée par les neutrinos, souffle le reste de l’étoile dans l’espace. Pendant des semaines, la <b>supernova</b> brille autant qu’une galaxie entière. Elle disperse le carbone, l’oxygène, le fer, qui formeront de nouvelles étoiles et planètes.',f:'Le fer de votre sang et le calcium de vos os ont été fabriqués dans des étoiles et des supernovas.',
+  s:`<circle cx="160" cy="110" r="20" fill="url(#gSN)">${an('r','8;130',2.4)}${an('opacity','1;0',2.4)}</circle><circle cx="160" cy="110" r="10" fill="none" stroke="#ff4f8b" stroke-width="4">${an('r','6;120',2.4,'begin="-1.2s"')}${an('opacity','1;0',2.4,'begin="-1.2s"')}</circle>${Array.from({length:14},(_,i)=>{const a=i*.449,x=160+150*Math.cos(a),y=110+150*Math.sin(a);return `<circle r="${R(2,3.5).toFixed(1)}" fill="${i%2?'#ffd27a':'#ff9a3d'}">${mv(`M160,110 L${x.toFixed(0)},${y.toFixed(0)}`,2.4,`begin="${(-i*.17).toFixed(2)}s"`)}</circle>`}).join('')}<circle cx="160" cy="110" r="7" fill="#fff"/>${L(160,210,'onde de choc + neutrinos','middle','#eceaf5',12)}`},
+ {z:['ns'],t:'Il reste une étoile à neutrons',d:'Si le cœur restant pèse entre 1,2 et environ 2,3 masses solaires, la pression des neutrons tassés les uns contre les autres arrête l’effondrement. On obtient une <b>étoile à neutrons</b> : plus lourde que le Soleil, mais de la taille d’une ville. En rétrécissant, elle tourne de plus en plus vite, comme une patineuse qui ramène les bras, et son champ magnétique se concentre.',f:'Sa surface est 100 milliards de fois plus solide que l’acier ; ses « montagnes » font moins d’un millimètre.',
+  s:`<circle cx="120" cy="110" r="70" fill="url(#gGlow)"/><circle cx="120" cy="110" r="44" fill="url(#gNS)"/>${[0,1,2].map(i=>`<ellipse cx="120" cy="110" rx="44" ry="44" fill="none" stroke="#4fb8e8" stroke-width="1.5">${an('rx','44;0;44',1.2,`begin="${-i*.4}s"`)}</ellipse>`).join('')}<ellipse cx="120" cy="110" rx="44" ry="10" fill="none" stroke="#4fb8e8" stroke-width="1.5"/><line x1="200" y1="160" x2="300" y2="160" stroke="#eceaf5" stroke-width="2"/><line x1="200" y1="154" x2="200" y2="166" stroke="#eceaf5" stroke-width="2"/><line x1="300" y1="154" x2="300" y2="166" stroke="#eceaf5" stroke-width="2"/>${L(250,184,'20 km ≈ Paris + banlieue','middle','#eceaf5',12)}${L(250,60,'1,4 Soleil','middle','#5fd4ff',16)}${L(250,82,'dans 20 km','middle','#eceaf5',12)}`},
+ {z:['ns','pulsar'],t:'Pulsar : un phare cosmique',d:'L’étoile à neutrons émet deux faisceaux de rayonnement le long de son <b>axe magnétique</b>. Comme cet axe n’est pas aligné avec l’axe de rotation, les faisceaux balaient l’espace comme ceux d’un phare. Si l’un d’eux passe sur la Terre, on reçoit une impulsion à chaque tour, d’une régularité qui rivalise avec les horloges atomiques.',f:'Le pulsar le plus rapide connu tourne 716 fois par seconde. Avec les années, il freine et finit par s’éteindre.',
+  s:`<line x1="110" y1="12" x2="110" y2="208" stroke="#9a9db2" stroke-dasharray="4 5"/><g>${spin(2,110,110)}<path d="M110,110 L80,0 L140,0 Z M110,110 L80,220 L140,220 Z" fill="#5fd4ff" opacity=".45" transform="rotate(30 110 110)"/></g><circle cx="110" cy="110" r="14" fill="url(#gNS)"/><circle cx="292" cy="40" r="10" fill="#3f7fd6"/><circle cx="292" cy="40" r="18" fill="none" stroke="#5fd4ff" stroke-width="3" opacity="0">${an('opacity','0;0;1;0;0',2,'keyTimes="0;.08;.12;.2;1"')}</circle>${L(292,70,'Terre','middle','#eceaf5',12)}<path d="M200,190 h20 l4,-26 l4,26 h40 l4,-26 l4,26 h36" fill="none" stroke="#5fd4ff" stroke-width="2"/>${L(254,212,'bip… bip… bip…','middle','#9a9db2',11)}${L(120,206,'axe de rotation','start','#9a9db2',11)}`},
+ {z:['ns','magnetar'],t:'Magnétar : l’aimant le plus puissant de l’Univers',d:'Environ une étoile à neutrons sur dix naît avec un champ magnétique mille fois plus fort qu’un pulsar ordinaire : c’est un <b>magnétar</b>. Ce champ est si intense qu’il déforme la croûte de l’étoile. Elle craque lors de <b>« séismes stellaires »</b> qui libèrent en une fraction de seconde des éclairs de rayons X et gamma.',f:'À 1 000 km d’un magnétar, le champ déformerait les atomes de votre corps. Son champ extrême s’épuise en environ 10 000 ans.',
+  s:`${[22,36,52,70].map((r,i)=>`<ellipse cx="${160+r}" cy="110" rx="${r}" ry="${r*.62}" fill="none" stroke="#ff4f8b" stroke-width="2">${an('stroke-opacity','.25;1;.25',1.6,`begin="${-i*.3}s"`)}</ellipse><ellipse cx="${160-r}" cy="110" rx="${r}" ry="${r*.62}" fill="none" stroke="#ff4f8b" stroke-width="2">${an('stroke-opacity','.25;1;.25',1.6,`begin="${-i*.3}s"`)}</ellipse>`).join('')}<circle cx="160" cy="110" r="16" fill="url(#gNS)"/><path d="M154,100 l6,8 l-4,4 l8,8" stroke="#fff" stroke-width="2" fill="none" opacity="0">${an('opacity','0;0;1;0',3,'keyTimes="0;.7;.75;1"')}</path>${Array.from({length:10},(_,i)=>{const a=i*.628;return `<line x1="160" y1="110" x2="${(160+140*Math.cos(a)).toFixed(0)}" y2="${(110+140*Math.sin(a)).toFixed(0)}" stroke="#fff3c4" stroke-width="2" opacity="0">${an('opacity','0;0;.9;0',3,'keyTimes="0;.74;.78;.95"')}</line>`}).join('')}${L(160,212,'séisme stellaire → éclair gamma','middle','#eceaf5',12)}`},
+ {z:['bh'],t:'Trou noir : quand rien n’arrête la chute',d:'Si le cœur restant dépasse environ 2 à 3 masses solaires, même les neutrons cèdent. L’effondrement continue sans fin et crée un <b>trou noir</b> : une région où la gravité est si forte que même la lumière ne peut plus en sortir. Sa frontière s’appelle l’<b>horizon des événements</b>. Parfois l’étoile s’effondre directement, sans supernova visible.',f:'Le rayon de l’horizon vaut environ 3 km par masse solaire : 30 km pour un trou noir de 10 Soleils.',
+  s:`<ellipse cx="160" cy="112" rx="130" ry="30" fill="none" stroke="url(#gDisk)" stroke-width="10" opacity=".8"/><circle cx="160" cy="112" r="38" fill="#000" stroke="#ff9a3d" stroke-width="3"/><path d="M160,74 a38,38 0 0 1 0,76" fill="none" stroke="#ffe7a8" stroke-width="2" opacity=".6"/>${[0,1,2,3].map(i=>`<circle r="3" fill="#ffe7a8">${mv(spiral(160,112,130,3,.25),3.2,`begin="${-i*.8}s"`)}</circle>`).join('')}<path d="M0,40 C120,40 140,70 150,74 C170,80 210,60 320,30" fill="none" stroke="#5fd4ff" stroke-width="1.5" stroke-dasharray="3 4"/><circle r="3" fill="#5fd4ff">${mv('M0,40 C120,40 140,70 150,74 C170,80 210,60 320,30',2.5)}</circle>${L(10,30,'la lumière est déviée','start','#5fd4ff',11)}${L(160,200,'horizon : point de non‑retour','middle','#eceaf5',12)}`},
+ {z:['bh','smbh'],t:'Les trous noirs supermassifs grossissent au cœur des galaxies',d:'Au centre de presque toutes les grandes galaxies se cache un trou noir de <b>millions à milliards de masses solaires</b>. On pense qu’ils partent de « graines » (gros trous noirs stellaires ou effondrements directs de nuages géants dans l’Univers jeune) qui grossissent en avalant gaz et étoiles et en fusionnant entre eux. Leur origine exacte est encore étudiée.',f:'Sagittarius A*, au centre de la Voie lactée, pèse 4 millions de Soleils. On le pèse en suivant les étoiles qui tournent autour, comme S2.',
+  s:`<g>${spin(40,160,110)}${Array.from({length:110},(_,i)=>{const arm=i%2,t=i/110*4,a=t+arm*3.14,r=10+t*28;return `<circle cx="${(160+r*Math.cos(a)).toFixed(1)}" cy="${(110+r*Math.sin(a)*.5).toFixed(1)}" r="${R(.8,2).toFixed(1)}" fill="${rnd()<.2?'#ffd27a':'#c9d6ff'}" opacity=".85"/>`}).join('')}</g><circle cx="160" cy="110" r="22" fill="url(#gGlow)"/><circle cx="160" cy="110" r="6" fill="#000" stroke="#ff9a3d" stroke-width="2"/><path d="${ell(166,110,26,12)}" fill="none" stroke="#ff4f8b" stroke-width="1" stroke-dasharray="2 3"/><circle r="3.5" fill="#ff4f8b">${mv(ell(166,110,26,12),2)}</circle>${L(200,84,'étoile S2','start','#ff4f8b',12)}${L(160,210,'Sgr A* : 4 millions de Soleils','middle','#eceaf5',12)}`},
+ {z:['smbh','quasar'],t:'Quasar : un trou noir qui dévore',d:'Quand d’énormes quantités de gaz tombent sur un trou noir supermassif, elles forment un <b>disque d’accrétion</b> qui tourne à une fraction de la vitesse de la lumière et chauffe à des millions de degrés. Ce disque brille plus que toutes les étoiles de la galaxie réunies. Le champ magnétique lance aussi deux <b>jets</b> de matière à travers l’espace. Quand le gaz manque, le quasar s’éteint.',f:'Les quasars étaient les plus nombreux il y a environ 10 milliards d’années, quand les galaxies étaient riches en gaz.',
+  s:`<circle cx="160" cy="110" r="100" fill="url(#gGlow)">${an('opacity','.5;1;.5',1.4)}</circle><path d="M160,110 V0 M160,110 V220" stroke="#5fd4ff" stroke-width="6" stroke-dasharray="10 10" opacity=".9">${an('stroke-dashoffset','20;0',.35)}</path><ellipse cx="160" cy="110" rx="120" ry="26" fill="url(#gDisk)">${an('opacity','.8;1;.8',1)}</ellipse><g>${[0,1,2,3,4,5].map(i=>`<circle r="4" fill="#fff">${mv(ell(160,110,95-i*10,20-i*2),1.2+i*.3,`begin="${-i*.3}s"`)}</circle>`).join('')}</g><circle cx="160" cy="110" r="14" fill="#000"/>${L(250,40,'jet','start','#5fd4ff',13)}${L(160,166,'disque à des millions de °C','middle','#eceaf5',12)}`}
+];
+const overview={t:'Les chemins de la mort des étoiles',d:'Une étoile massive devient supergéante, son cœur de fer s’effondre et explose en <b>supernova</b>. Selon la masse du cœur restant, elle laisse une <b>étoile à neutrons</b> (pulsar ou magnétar) ou un <b>trou noir</b>. Au centre des galaxies, des trous noirs devenus <b>supermassifs</b> s’allument en <b>quasars</b> quand ils avalent du gaz.',f:'Appuyez sur Lecture, choisissez une étape de 1 à 10 ou cliquez sur un objet de la carte.',s:''};
+overview.s=steps[3].s;
+$('#chips').innerHTML=steps.map((x,i)=>`<button data-i="${i}" aria-label="Étape ${i+1} : ${x.t}">${i+1}</button>`).join('');
+const map=$('#map'),scene=$('#scene');let cur=-1,timer=null,t0=0;const DUR=10000;
+function show(i){
+ cur=i;const x=i<0?overview:steps[i];
+ $('#sk').textContent=i<0?'Les 10 étapes':`Étape ${i+1} sur 10`;$('#st').textContent=x.t;$('#sd').innerHTML=x.d;$('#sf').textContent=x.f;
+ scene.innerHTML=bgS+x.s;if(rm)scene.pauseAnimations();
+ map.classList.toggle('focus',i>=0);
+ for(const g of map.querySelectorAll('.z'))g.classList.toggle('on',i>=0&&x.z.includes(g.id.slice(2)));
+ for(const b of document.querySelectorAll('#chips button'))b.classList.toggle('on',+b.dataset.i===i);
+}
+function frame(){if(!timer)return;const p=(performance.now()-t0)/DUR;$('#bar').style.width=Math.min(p,1)*100+'%';if(p>=1){if(cur>=9){stop();return}t0=performance.now();show(cur+1)}timer=requestAnimationFrame(frame)}
+function play(){if(cur>=9||cur<0)show(0);t0=performance.now();$('#play').textContent='❚❚ Pause';timer=requestAnimationFrame(frame)}
+function stop(){cancelAnimationFrame(timer);timer=null;$('#play').textContent='▶ Lecture';$('#bar').style.width='0'}
+const go=i=>{stop();show(Math.max(-1,Math.min(9,i)))};
+$('#play').addEventListener('click',()=>timer?stop():play());
+$('#next').addEventListener('click',()=>go(cur+1));
+$('#prev').addEventListener('click',()=>go(cur-1));
+$('#all').addEventListener('click',()=>go(-1));
+for(const b of document.querySelectorAll('#chips button'))b.addEventListener('click',()=>go(+b.dataset.i));
+const nodeStep={star:0,super:1,collapse:2,sn:3,ns:4,pulsar:5,magnetar:6,bh:7,smbh:8,quasar:9};
+for(const g of map.querySelectorAll('.z'))g.addEventListener('click',()=>go(nodeStep[g.id.slice(2)]));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+show(-1);
+if(rm)map.pauseAnimations();
+
+/* ---- Outil : masse → destin ---- */
+const zones=[[1,8,'Naine blanche','#8f97ab'],[8,20,'Étoile à neutrons','#0f8fb8'],[20,40,'Trou noir','#c2185b'],[40,60,'Direct','#5a1030']];
+const lg=v=>Math.log(v),pos=v=>(lg(v)-lg(1))/(lg(60)-lg(1))*100;
+$('#scale').insertAdjacentHTML('afterbegin',zones.map(([a,b,n,c])=>`<div style="width:${pos(b)-pos(a)}%;background:${c}">${n}</div>`).join(''));
+$('#ticks').innerHTML=[1,8,20,60].map(v=>`<span style="left:${pos(v)}%">${v}${v===60?' M☉':''}</span>`).join('');
+const mIn=$('#m'),toM=v=>Math.exp(v*(lg(60))),fromM=m=>lg(m)/lg(60);
+const fmtY=y=>y>=1e9?(y/1e9).toLocaleString('fr-FR',{maximumFractionDigits:1})+' milliards d’années':(y/1e6).toLocaleString('fr-FR',{maximumFractionDigits:y<1e7?1:0})+' millions d’années';
+function fate(m){
+ const life=Math.max(1e10*m**-2.5,3e6);
+ let n,d,size;
+ if(m<8){n='Naine blanche';d='Pas assez massive pour exploser : elle gonfle en géante rouge, souffle ses couches en nébuleuse planétaire et laisse un cœur de carbone de la taille de la Terre.';size='~12 000 km'}
+ else if(m<20){n='Étoile à neutrons';d='Supernova, puis une étoile à neutrons qui brille en pulsar. Environ une sur dix devient magnétar.';size='~20 km'}
+ else if(m<40){n='Trou noir';d='Supernova, mais le cœur restant est trop lourd : il retombe en trou noir de quelques masses solaires.';size='~30 à 60 km'}
+ else{n='Trou noir direct';d='Le cœur peut s’effondrer sans explosion visible : l’étoile semble simplement disparaître du ciel.';size='~60 km et plus'}
+ $('#mv').textContent=m.toLocaleString('fr-FR',{maximumFractionDigits:m<10?1:0})+' M☉';
+ $('#r1').textContent=n;$('#r2').textContent=d;$('#r3').textContent=fmtY(life);$('#r4').textContent=size;
+ $('#mk').style.left=pos(m)+'%';
+}
+mIn.value=fromM(15);fate(15);
+mIn.addEventListener('input',()=>fate(toM(+mIn.value)));
+for(const b of document.querySelectorAll('[data-m]'))b.addEventListener('click',()=>{const m=+b.dataset.m;mIn.value=fromM(m);fate(m)});
+}
+</script>
+</body>
+</html>
