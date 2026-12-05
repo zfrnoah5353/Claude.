@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');const {spawn}=require('child_process');
 const FPS=30;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:720},locale:'fr-FR'});
-await p.goto('file://'+__dirname+'/films.html');await p.evaluate(async()=>{await document.fonts.load('800 20px Archivo');await document.fonts.load('600 20px Archivo');await document.fonts.ready});
+await p.goto('file://'+__dirname+'/'+(process.env.PAGE||'films.html'));await p.evaluate(async()=>{await document.fonts.load('800 20px Archivo');await document.fonts.load('600 20px Archivo');await document.fonts.ready});
 for(const f of process.argv[2].split(',')){const len=await p.evaluate(()=>LEN),N=len*FPS;
  const ff=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate',String(FPS),'-c:v','mjpeg','-i','-','-c:v','libx264','-preset','medium','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart',`${process.env.OUT}/${f}.mp4`],{stdio:['pipe','inherit','inherit']});
  const t0=Date.now();

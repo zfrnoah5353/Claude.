@@ -32,7 +32,7 @@ video{display:block;width:100%;aspect-ratio:16/9;background:#000}
 .bar button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #2b2f48;background:#141729;color:#eceaf5;cursor:pointer}
 .bar button:hover,.bar button.on{border-color:#ff4f8b;background:#2a1222}
 button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
-.films{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:16px}
+.films{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
 .film{font:inherit;text-align:left;border:2px solid transparent;border-radius:14px;background:var(--panel);color:var(--ink);padding:0;cursor:pointer;overflow:hidden}
 .film img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
 .film div{padding:10px 12px}
@@ -44,14 +44,15 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .chap h3{font-size:19px;margin-bottom:6px}
 .chap p{font-size:15px;color:var(--mute)}
 .small{font-size:14px;color:var(--mute)}
-@media(max-width:900px){.films{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.chap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.films{grid-template-columns:repeat(2,minmax(0,1fr))}.chap{grid-template-columns:minmax(0,1fr)}}
+.group{grid-column:1/-1;font-weight:800;font-size:18px;margin-top:8px}
 </style>
 </head>
 <body>
 <main class="band">
 <div class="wrap">
 <h1>Et si on tombait dedans ?</h1>
-<p class="lede">Cinq films d'une minute : ce qu'on verrait près d'un pulsar, d'un magnétar, d'un trou noir, d'un quasar et d'une supernova, puis ce qui arriverait à un humain et à la Terre.</p>
+<p class="lede">Douze films d'une minute sur les objets et les explosions les plus terrifiants du cosmos : ce qu'on verrait de près, puis ce qui arriverait à un humain et à la Terre.</p>
 <div class="stage">
 <video id="v" controls playsinline preload="metadata"></video>
 <div class="bar"><b id="vt"></b><button data-t="3">1. Vue de près</button><button data-t="19">2. Un humain</button><button data-t="36">3. La Terre</button></div>
@@ -68,12 +69,19 @@ const F=[
  {id:'magnetar',n:'Le magnétar',s:'l’aimant extrême',c:[['Vue de près','Une étoile à neutrons au champ magnétique mille fois plus fort qu’un pulsar, dont la croûte craque en éclairs gamma.'],['Un humain tombe','Vers 1 000 km, le champ déforme les atomes en aiguilles ; le corps devenu plasma glisse le long des lignes de champ.'],['La Terre tombe','Ses éruptions détruisent l’ozone à des années-lumière, mais de près ce sont ses marées qui déchirent la planète.']]},
  {id:'trou',n:'Le trou noir',s:'10 masses solaires',c:[['Vue de près','Une ombre parfaite, un ciel déformé par la lentille gravitationnelle et un disque de gaz dont l’arrière apparaît au-dessus.'],['Un humain tombe','Spaghettifié vers 4 000 km. Vu de loin, il ralentit, rougit et se fige au bord ; pour lui, il franchit l’horizon.'],['La Terre tombe','Étirée puis déchirée à 1,2 million de km, elle devient un disque brûlant. Le trou noir grossit de 0,00003 %.']]},
  {id:'quasar',n:'Le quasar',s:'1 milliard de Soleils',c:[['Vue de près','Un disque grand comme le système solaire, plus brillant que 1 000 galaxies, et deux jets presque à la vitesse de la lumière.'],['Un humain tombe','Hors du disque, on franchit l’horizon sans rien sentir, puis on a au plus 4 heures avant le centre.'],['La Terre tombe','Éclairée comme par 1 000 Soleils à un an-lumière, elle se vaporise dans le disque. Sans lui, elle passerait l’horizon entière.']]},
- {id:'supernova',n:'La supernova',s:'vue de l’espace et d’une planète',c:[['Vue de l’espace','Une supergéante rouge s’effondre, s’illumine comme des milliards de Soleils et souffle une nébuleuse.'],['Depuis sa planète','Les neutrinos passent d’abord, puis 10 000 Soleils s’allument dans le ciel. Les océans bouillent ; deux mois plus tard, le souffle arrive.'],['La planète','Chauffée à blanc, elle perd atmosphère et océans en queue de comète, puis le souffle décape sa croûte.']]}
+ {id:'supernova',n:'La supernova',s:'vue de l’espace et d’une planète',c:[['Vue de l’espace','Une supergéante rouge s’effondre, s’illumine comme des milliards de Soleils et souffle une nébuleuse.'],['Depuis sa planète','Les neutrinos passent d’abord, puis 10 000 Soleils s’allument dans le ciel. Les océans bouillent ; deux mois plus tard, le souffle arrive.'],['La planète','Chauffée à blanc, elle perd atmosphère et océans en queue de comète, puis le souffle décape sa croûte.']],b:['Vue de l’espace','Depuis la planète','La planète']},
+ {id:'grb',n:'Le sursaut gamma',s:'l’explosion la plus violente',b:['Vue de près','Un humain dans l’axe','La Terre visée'],c:[['Vue de près','Une étoile géante s’effondre en trou noir et lance deux jets à 99,99 % de la vitesse de la lumière : plus d’énergie en quelques secondes que le Soleil en 10 milliards d’années.'],['Un humain dans l’axe','À 100 années-lumière, des millions de fois la dose mortelle en quelques secondes ; plus près, le jet arrache le corps atome par atome.'],['La Terre visée','À 6 000 années-lumière, il détruit une grande partie de la couche d’ozone. Une hypothèse y relie l’extinction de l’Ordovicien.']]},
+ {id:'kilonova',n:'La kilonova',s:'deux étoiles à neutrons fusionnent',b:['Vue de près','Un humain tout près','La Terre à côté'],c:[['Vue de près','Deux étoiles à neutrons spiralent, se percutent et projettent un nuage qui fabrique de l’or et du platine.'],['Un humain tout près','Les ondes gravitationnelles l’étirent et le compriment de plus en plus vite, puis l’explosion le vaporise.'],['La Terre à côté','Sursaut gamma, rayons X pendant des mois, puis des milliers d’années de rayons cosmiques. Sans danger au-delà de 35 années-lumière environ.']]},
+ {id:'fusiontn',n:'La fusion de trous noirs',s:'quand l’espace tremble',b:['Vue de près','Un humain à côté','La Terre sur la route'],c:[['Vue de près','Deux trous noirs de 30 Soleils fusionnent sans lumière : 3 Soleils transformés en ondes gravitationnelles en 0,2 s.'],['Un humain à côté','À 1 000 km, chaque onde l’allonge puis l’écrase de plus de 10 %, des centaines de fois par seconde.'],['La Terre sur la route','Les ondes de 2015 l’ont déformée de moins d’un millième de proton. Le danger, ce sont les marées à 2 millions de km.']]},
+ {id:'tde',n:'L’étoile déchiquetée',s:'avalée par un trou noir géant',b:['Vue de près','Un humain avec l’étoile','Notre Soleil'],c:[['Vue de près','Un Soleil passe trop près d’un trou noir d’un million de masses solaires : il devient un ruban de gaz qui brille plus que sa galaxie.'],['Un humain avec l’étoile','Trop petit pour être déchiré, il est vaporisé par le ruban brûlant. Sans lui, il franchirait l’horizon intact.'],['Notre Soleil','Le Soleil déchiré, la Terre éjectée gèle sous −70 °C en un an.']]},
+ {id:'errant',n:'Le trou noir errant',s:'invisible, il traverse le système solaire',b:['Vue de près','Le système solaire','La Terre'],c:[['Vue de près','Sans gaz, il ne brille pas : seules les étoiles du fond se déforment. Le premier isolé a été repéré en 2022.'],['Le système solaire','Simulation : sa gravité de 10 Soleils avale ou éjecte les planètes et arrache le Soleil à sa place.'],['La Terre','Saisons de fournaise et de glace, puis la nuit éternelle d’une planète errante. Le plus proche connu est à 1 560 années-lumière.']]},
+ {id:'fauxvide',n:'La bulle de faux vide',s:'la fin hypothétique de la matière',b:['Ce qu’on verrait','Un humain','La Terre'],c:[['Ce qu’on verrait','Une bulle de « vrai vide » grandirait à la vitesse de la lumière : invisible jusqu’au dernier instant.'],['Un humain','La paroi traverse le corps en 6 nanosecondes, bien plus vite que la douleur : on ne sentirait rien.'],['La Terre','Engloutie en un vingtième de seconde. Une hypothèse théorique, bien au-delà de 10¹⁰⁰ ans si elle est possible.']]},
+ {id:'eruption',n:'La super-éruption solaire',s:'la menace la plus réaliste',b:['Vue de près','Un astronaute sur la Lune','La Terre frappée'],c:[['Vue de près','Le champ magnétique du Soleil claque : éruption, puis des milliards de tonnes de plasma à 2 000 km/s.'],['Un astronaute sur la Lune','Sans bouclier magnétique, dose dangereuse en quelques heures ; sur Terre, on ne sent rien.'],['La Terre frappée','Aurores jusqu’aux tropiques, transformateurs grillés, pannes géantes, comme en 1859. Une tempête nous a manqués de neuf jours en 2012.']]}
 ];
 const v=document.getElementById('v');let cur=0;
-document.getElementById('films').innerHTML=F.map((f,i)=>`<button class="film" data-i="${i}"><img src="posters/${f.id}.jpg" alt=""><div><b>${f.n}</b><span>${f.s}</span></div></button>`).join('');
+document.getElementById('films').innerHTML=F.map((f,i)=>(i===0?'<div class="group">Les objets extrêmes</div>':i===4?'<div class="group">Explosions et menaces cosmiques</div>':'')+`<button class="film" data-i="${i}"><img src="posters/${f.id}.jpg" alt=""><div><b>${f.n}</b><span>${f.s}</span></div></button>`).join('');
 function pick(i,play){cur=i;const f=F[i];v.src=f.id+'.mp4';v.poster='posters/'+f.id+'.jpg';document.getElementById('vt').textContent=f.n;
- const b=document.querySelectorAll('.bar button');b[0].textContent=i===4?'1. Vue de l’espace':'1. Vue de près';b[1].textContent=i===4?'2. Depuis la planète':'2. Un humain';b[2].textContent=i===4?'3. La planète':'3. La Terre';
+ const lb=f.b||['Vue de près','Un humain','La Terre'];document.querySelectorAll('.bar button').forEach((b,k)=>b.textContent=(k+1)+'. '+lb[k]);
  document.getElementById('chap').innerHTML=f.c.map(([h,p],k)=>`<div><h3>${k+1}. ${h}</h3><p>${p}</p></div>`).join('');
  for(const el of document.querySelectorAll('.film'))el.classList.toggle('on',+el.dataset.i===i);
  if(play)v.play().catch(()=>{})}

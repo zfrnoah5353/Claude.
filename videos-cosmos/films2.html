@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Films cosmiques 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script src="engine.js"></script>
+<script>
+/* ---------- Outils de dessin propres à cette série ---------- */
+function gjet(cx,cy,ang,len,w,a){if(a<=0||len<=0)return;ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);ctx.globalCompositeOperation='lighter';
+ const g=ctx.createLinearGradient(0,0,len,0);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.3,`rgba(200,190,255,${.7*a})`);g.addColorStop(1,'rgba(130,150,255,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-w*.1);ctx.lineTo(len,-w);ctx.lineTo(len,w);ctx.lineTo(0,w*.1);ctx.fill();
+ const g2=ctx.createLinearGradient(0,0,len,0);g2.addColorStop(0,`rgba(255,255,255,${a})`);g2.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g2;ctx.fillRect(0,-w*.08,len,w*.16);ctx.restore()}
+function ball(cx,cy,r,c0,c1,c2,gl){if(gl)glow(cx,cy,r*3,gl);const g=ctx.createRadialGradient(cx-r*.3,cy-r*.3,r*.05,cx,cy,r);g.addColorStop(0,c0);g.addColorStop(.6,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.fill()}
+function gwGrid(cx,cy,amp,t,fq,a){if(a<=0)return;ctx.save();ctx.strokeStyle=`rgba(110,200,255,${a})`;ctx.lineWidth=1;const S=48;
+ const P=(x,y)=>{const dx=x-cx,dy=y-cy,r=Math.hypot(dx,dy)+1e-3,d=amp*Math.sin(r*.03-t*fq*TAU)*Math.exp(-r/900)*Math.min(1,r/90);return[x+dx/r*d,y+dy/r*d]};
+ for(let y=-S;y<=H+S;y+=S){ctx.beginPath();for(let x=-S;x<=W+S;x+=16){const [a1,b1]=P(x,y);x===-S?ctx.moveTo(a1,b1):ctx.lineTo(a1,b1)}ctx.stroke()}
+ for(let x=-S;x<=W+S;x+=S){ctx.beginPath();for(let y=-S;y<=H+S;y+=16){const [a1,b1]=P(x,y);y===-S?ctx.moveTo(a1,b1):ctx.lineTo(a1,b1)}ctx.stroke()}ctx.restore()}
+function inspiral(q){return{ph:22*TAU*(1-Math.pow(1-q,.375)),sep:Math.pow(1-q,.25)}}
+function ejecta(cx,cy,R,mix,a){ctx.save();ctx.globalCompositeOperation='lighter';for(const p of SP){const n=1+.15*Math.sin(p.a*5+p.s*7);const rr=R*p.d*n,x=cx+rr*Math.cos(p.a),y=cy+rr*Math.sin(p.a)*.8;const gold=p.c>.9;const c=gold?[255,215,90]:[lerp(120,255,mix),lerp(170,80,mix),lerp(255,60,mix)];ctx.fillStyle=`rgba(${c.map(Math.round)},${a*(gold?.9:.5)})`;ctx.fillRect(x,y,gold?3:2.4,gold?3:2.4)}ctx.restore();glow(cx,cy,R*.9,`rgba(${Math.round(lerp(150,255,mix))},${Math.round(lerp(180,100,mix))},${Math.round(lerp(255,80,mix))},${.35*a})`)}
+function squeezed(x,y,h,ax,heat,al){ctx.save();ctx.translate(x,y);ctx.scale(1-ax,1+ax);human(0,0,h,0,1,heat,al);ctx.restore()}
+function bubble(cx,cy,R){if(R<=0)return;ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.clip();const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,'#020405');g.addColorStop(.97,'#06171a');g.addColorStop(1,'#0c3036');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();
+ ctx.save();ctx.globalCompositeOperation='lighter';for(const [w,a] of [[46,.10],[18,.3],[5,.95]]){ctx.strokeStyle=`rgba(170,255,250,${a})`;ctx.lineWidth=w;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.stroke()}ctx.restore()}
+function magneto(cx,cy,r,comp,a){ctx.save();ctx.lineWidth=2;for(const L of [1.7,2.4,3.3,4.6]){for(const side of [-1,1]){ctx.beginPath();for(let i=0;i<=60;i++){const th=.06+i/60*(Math.PI-.12),rr=L*r*Math.sin(th)**2;let x=rr*Math.sin(th)*side;const y=-rr*Math.cos(th);x*=side<0?1-comp*.45:1+comp*1.3;i?ctx.lineTo(cx+x,cy+y):ctx.moveTo(cx+x,cy+y)}ctx.strokeStyle=`rgba(120,200,255,${a})`;ctx.stroke()}}ctx.restore()}
+function aurora(cx,cy,r,a){if(a<=0)return;for(const s of [-1,1])glow(cx,cy+s*r*.86,r*.5,`rgba(80,255,150,${.75*a})`);ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(120,255,170,${a})`;ctx.lineWidth=4;for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(cx,cy+s*r*.8,r*.42,r*.1,0,0,TAU);ctx.stroke()}ctx.restore()}
+function sunBall(cx,cy,r,t){glow(cx,cy,r*1.6,'rgba(255,190,90,.55)');const g=ctx.createRadialGradient(cx,cy,r*.1,cx,cy,r);g.addColorStop(0,'#fff6d0');g.addColorStop(.7,'#ffc04a');g.addColorStop(1,'#e8771c');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.fill();
+ ctx.save();ctx.clip();srand(21);for(let i=0;i<260;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*r,s=r*(.015+rnd()*.035)*(1+.25*Math.sin(t*2+i)),x=cx+d*Math.cos(a),y=cy+d*Math.sin(a);ctx.fillStyle=rnd()<.5?'rgba(255,250,210,.25)':'rgba(170,70,10,.22)';ctx.beginPath();ctx.arc(x,y,s,0,TAU);ctx.fill()}ctx.restore()}
+function loop(x,y,s,a,t){if(a<=0)return;ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<5;k++){ctx.strokeStyle=`rgba(255,${170+k*15},${90+k*20},${a*(.5-k*.07)})`;ctx.lineWidth=10-k*1.5;ctx.beginPath();ctx.ellipse(x,y,s*(1+k*.06),s*(1.2+k*.08)*(1+.04*Math.sin(t*3+k)),-.2,Math.PI,TAU);ctx.stroke()}ctx.restore()}
+function cme(x0,y0,R,a){if(a<=0)return;ctx.save();ctx.globalCompositeOperation='lighter';for(const p of SP){if(Math.cos(p.a)<-.2)continue;const rr=R*p.d*(1+.1*Math.sin(p.a*6+p.s*5));ctx.fillStyle=`rgba(255,${Math.round(180+p.c*60)},${Math.round(120+p.c*80)},${a*.55})`;ctx.fillRect(x0+rr*Math.cos(p.a)*1.3,y0+rr*Math.sin(p.a),2.4,2.4)}ctx.restore()}
+function streaks(n,a,ang,t,col='200,230,255'){if(a<=0)return;ctx.save();ctx.strokeStyle=`rgba(${col},${a})`;ctx.lineWidth=1.5;srand(Math.floor(t*30));const dx=Math.cos(ang)*80,dy=Math.sin(ang)*80;for(let i=0;i<n;i++){const x=rnd()*W,y=rnd()*H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke()}ctx.restore()}
+
+/* Simulation du trou noir errant dans le système solaire (calculée une fois) */
+const NB=(()=>{const F=510,sub=30,dt=17/F/sub,GM=548000,GB=GM*10,eps=400;const pl=[50,82,114,150,200,250,300,345].map((a,i)=>{const th=i*1.9,v=Math.sqrt(GM/a);return{x:a*Math.cos(th),y:a*Math.sin(th),vx:-v*Math.sin(th),vy:v*Math.cos(th),dead:false}});
+ const sun={x:0,y:0,vx:0,vy:0};const bh={x:-1050,y:-330,vx:125,vy:38};const out=[];
+ for(let f=0;f<F;f++){for(let s=0;s<sub;s++){for(const o of [...pl,sun]){if(o.dead)continue;for(const [m,G] of [[sun,GM],[bh,GB]]){if(m===o)continue;const dx=m.x-o.x,dy=m.y-o.y,r2=dx*dx+dy*dy+eps,r=Math.sqrt(r2),acc=G/r2;o.vx+=acc*dx/r*dt;o.vy+=acc*dy/r*dt}}
+  for(const o of [...pl,sun]){o.x+=o.vx*dt;o.y+=o.vy*dt}bh.x+=bh.vx*dt;bh.y+=bh.vy*dt;for(const o of pl)if(!o.dead&&Math.hypot(o.x-bh.x,o.y-bh.y)<14)o.dead=true}
+  out.push({pl:pl.map(o=>[o.x,o.y,o.dead]),sun:[sun.x,sun.y],bh:[bh.x,bh.y]})}return out})();
+const PC=['#b9a99a','#e8c37a','#4a90e2','#d9653b','#d8b48a','#e7d39b','#9fd8e0','#5a7fe0'];
+
+/* ---------- Films ---------- */
+const FILMS={
+grb:{menu:'1. Vue de près   2. Un humain dans l’axe   3. La Terre visée',name:'Le sursaut gamma',col:'#c9b8ff',sub:'l’explosion la plus violente de l’Univers',end:'En 2022, le sursaut « BOAT », à 2,4 milliards d’années-lumière, a perturbé l’ionosphère de la Terre.',
+ ch:[
+ {title:'Ce qu’on verrait de près',cap:['Une étoile géante, 40 fois plus lourde que le Soleil, tourne très vite sur elle-même.','Son cœur s’effondre en trou noir. Deux jets de matière percent l’étoile par ses pôles.','Les jets filent à 99,99 % de la vitesse de la lumière. Seuls ceux qui sont dans l’axe voient l’éclair.','En quelques secondes, plus d’énergie que le Soleil n’en produira en 10 milliards d’années.'],
+  draw(p,t){sky(t);const cx=W/2,cy=H*.47,R=110,ang=-Math.PI/2+.35;const col=seg(p,.3,.45),jl=lerp(0,900,ease(seg(p,.42,.7))),fade=seg(p,.68,.8);
+   if(fade<1){ctx.globalAlpha=1-fade;ball(cx,cy,R*(1-col*.05),'#ffffff','#c8e2ff','#5b86d8','rgba(150,190,255,.4)');ctx.globalAlpha=1}
+   if(col>0)glow(cx,cy,R*.3+col*R,`rgba(255,255,255,${.4+col*.5})`);
+   gjet(cx,cy,ang,jl,jl*.09+10,1);gjet(cx,cy,ang+Math.PI,jl,jl*.09+10,1);
+   if(p>.7){const k=seg(p,.7,1);flash((1-k)**2*1.1,'235,230,255');glow(cx,cy,300+k*200,`rgba(220,210,255,${.7*(1-k*.5)})`);snShell(cx,cy,lerp(R,R*3,k),t,.6)}}},
+ {title:'Si un humain était dans l’axe',cap:['Tu flottes à 100 années-lumière d’un sursaut gamma. Rien ne t’avertit : l’éclair voyage à la vitesse de la lumière.','En quelques secondes, tu reçois des millions de fois la dose mortelle de rayons gamma.','Plus près, le jet lui-même te traverse à 99,99 % de la vitesse de la lumière : chaque particule devient un projectile.','Ton corps est arraché atome par atome et emporté dans le jet.'],
+  draw(p,t){sky(t);const x=W*.34,y=H*.48,on=seg(p,.28,.4),heat=seg(p,.4,.66),dis=seg(p,.66,.9);
+   gjet(W+40,y,Math.PI,lerp(0,W*1.4,on),170,on);human(x,y,120,.2+Math.sin(t*.7)*.08,1,heat,1-dis);
+   if(dis>0){ctx.save();ctx.globalCompositeOperation='lighter';srand(6);for(let i=0;i<700;i++){const u=rnd(),k=clamp(dis*1.4-u*.4);ctx.fillStyle=`rgba(255,${Math.round(lerp(230,160,k))},${Math.round(lerp(200,255,k))},${.8*(1-k*.6)})`;ctx.fillRect(x+(rnd()-.5)*50-k*700*(.5+u),y+(rnd()-.5)*120*(1-k*.6),2,2)}ctx.restore()}
+   if(on>0&&p<.4)flash((1-seg(p,.28,.4))**2*.45,'235,230,255');
+   const dose=p<.28?0:Math.pow(10,lerp(0,7,seg(p,.28,.7)));hud([['Dose reçue',fr(dose)+' Sv'],['Dose mortelle','5 Sv']])}},
+ {title:'Si le jet visait la Terre',cap:['Un sursaut gamma à 6 000 années-lumière pointe son jet vers la Terre. L’éclair dure quelques secondes.','L’atmosphère arrête les rayons gamma, mais ils brisent l’azote et l’oxygène : une grande partie de la couche d’ozone est détruite.','Le ciel brunit sous les oxydes d’azote, les pluies deviennent acides, et les UV du Soleil frappent sans filtre.','Une hypothèse relie un tel sursaut à l’extinction de l’Ordovicien, il y a 445 millions d’années.'],
+  draw(p,t){sky(t);const ex=W*.4,ey=H*.5,r=150,hit=seg(p,.18,.26)*(1-seg(p,.3,.4)),oz=1-.6*seg(p,.28,.55),haze=seg(p,.35,.6);
+   gjet(W+40,ey,Math.PI,W*1.2,190,hit);earth(ex,ey,r,t,{heat:0,atmo:1});
+   ctx.save();ctx.beginPath();ctx.arc(ex,ey,r,0,TAU);ctx.clip();ctx.fillStyle=`rgba(110,70,35,${.5*haze})`;ctx.fillRect(ex-r,ey-r,2*r,2*r);if(p>.6){ctx.fillStyle=`rgba(255,255,220,${.25*seg(p,.6,.75)})`;ctx.fillRect(ex-r,ey-r,2*r,2*r)}ctx.restore();
+   ctx.strokeStyle=`rgba(90,200,255,${.25+.6*oz})`;ctx.lineWidth=2+6*oz;ctx.setLineDash(oz<.9?[12*oz+2,14*(1-oz)+2]:[]);ctx.beginPath();ctx.arc(ex,ey,r*1.1,0,TAU);ctx.stroke();ctx.setLineDash([]);
+   if(hit>0){flash(hit*.6,'235,230,255');glow(ex+r*.6,ey,r*1.2,`rgba(220,200,255,${hit})`)}
+   if(p>.6)glow(W*.95,H*.2,300,'rgba(255,240,180,.35)');
+   hud([['Couche d’ozone',Math.round(oz*100)+' %'],['Distance du sursaut','6 000 années-lumière']])}}
+ ]},
+kilonova:{menu:'1. Vue de près   2. Un humain tout près   3. La Terre à côté',name:'La kilonova',col:'#ffd166',sub:'deux étoiles à neutrons qui fusionnent',end:'Une partie de l’or de ta bague vient peut-être d’une kilonova survenue avant la naissance du Soleil.',
+ ch:[
+ {title:'Ce qu’on verrait de près',cap:['Deux étoiles à neutrons tournent l’une autour de l’autre et se rapprochent en émettant des ondes gravitationnelles.','Dans la dernière seconde, elles font des centaines de tours par seconde avant de se percuter (ici très ralenti).','La fusion lance un bref sursaut gamma et un nuage de débris qui brille en bleu, puis en rouge.','Ce nuage fabrique de l’or et du platine : l’équivalent de plusieurs Terres pour une seule fusion.'],
+  draw(p,t){sky(t);const cx=W/2,cy=H*.47,q=ease(seg(p,0,.45)),{ph,sep}=inspiral(q);gwGrid(cx,cy,4+q*16,t,1+q*3,.16);
+   if(p<.45){for(const s of [1,-1]){const x=cx+s*sep*130*Math.cos(ph),y=cy+s*sep*60*Math.sin(ph);nstar(x,y,14,t,{spin:2,beams:0})}}
+   else{const k=seg(p,.45,1);flash((1-seg(p,.45,.55))**2,'255,250,235');gjet(cx,cy,-Math.PI/2+.2,lerp(0,700,seg(p,.45,.52)),50,1-seg(p,.5,.6));gjet(cx,cy,Math.PI/2+.2,lerp(0,700,seg(p,.45,.52)),50,1-seg(p,.5,.6));ejecta(cx,cy,lerp(20,330,ease(k)),seg(p,.6,.85),1);if(p>.75)nstar(cx,cy,8,t,{spin:2})}
+   hud([['Tours par seconde',p<.45?fr(lerp(2,700,q**4)):'fusion']])}},
+ {title:'Si un humain était tout près',cap:['À quelques milliers de km de deux étoiles à neutrons qui vont fusionner.','Les ondes gravitationnelles étirent puis compriment ton corps, de plus en plus vite.','Au moment de la fusion, l’espace lui-même tremble des centaines de fois par seconde.','Puis l’explosion, à des centaines de milliards de degrés, vaporise ce qu’il reste de toi.'],
+  draw(p,t){sky(t);const ox=W*.76,oy=H*.45,q=ease(seg(p,0,.7)),{ph,sep}=inspiral(q);gwGrid(ox,oy,4+q*20,t,1+q*4,.15);
+   if(p<.7)for(const s of [1,-1])nstar(ox+s*sep*70*Math.cos(ph),oy+s*sep*30*Math.sin(ph),9,t,{spin:2});
+   const A=lerp(.02,.28,q)*Math.sin(ph*2),boom=seg(p,.7,.8);squeezed(W*.3,H*.5,130,A,boom,1-seg(p,.78,.9));
+   if(p>.7){flash((1-seg(p,.7,.82))**2*1.1,'255,250,235');ejecta(ox,oy,lerp(20,600,seg(p,.7,1)),seg(p,.8,1),1)}
+   hud([['Déformation du corps','± '+Math.round(Math.abs(lerp(.02,.28,q))*100)+' %'],['Ralenti','× 100']])}},
+ {title:'Si la Terre était à côté',cap:['Une kilonova à 100 années-lumière. Si son sursaut gamma vise la Terre, la couche d’ozone est ravagée.','Même hors de l’axe, ses rayons X frappent l’atmosphère pendant des mois, dangereux jusqu’à une quinzaine d’années-lumière.','Puis le nuage de débris accélère des rayons cosmiques qui pleuvent sur la Terre pendant des milliers d’années.','Bonne nouvelle : au-delà de 35 années-lumière environ, le danger disparaît, et aucune paire connue n’est si proche.'],
+  draw(p,t){sky(t);const ex=W*.36,ey=H*.52,r=150,kx=W*.88,ky=H*.3;glow(kx,ky,lerp(60,220,seg(p,0,.2)),`rgba(255,${Math.round(lerp(220,140,p))},${Math.round(lerp(200,90,p))},.8)`);
+   const hit=seg(p,.12,.18)*(1-seg(p,.22,.3));gjet(kx,ky,Math.atan2(ey-ky,ex-kx),Math.hypot(ex-kx,ey-ky),120,hit);if(hit>0)flash(hit*.5,'240,235,255');
+   const rays=seg(p,.45,.55);streaks(Math.round(rays*90),.35*rays,Math.atan2(ey-ky,ex-kx),t,'255,220,170');earth(ex,ey,r,t,{atmo:1});aurora(ex,ey,r,rays*.7+seg(p,.25,.4)*.4);
+   hud([['Temps après la fusion',p<.25?'quelques secondes':p<.45?'quelques mois':fr(lerp(10,10000,seg(p,.45,.9)))+' ans'],['Distance','100 années-lumière']])}}
+ ]},
+fusiontn:{menu:'1. Vue de près   2. Un humain à côté   3. La Terre sur la route',name:'La fusion de trous noirs',col:'#6fd3ff',sub:'quand l’espace lui-même tremble',end:'Depuis 2015, les détecteurs LIGO et Virgo ont entendu des centaines de fusions de trous noirs.',
+ ch:[
+ {title:'Ce qu’on verrait de près',cap:['Deux trous noirs de 30 Soleils chacun spiralent l’un vers l’autre.','Ils tournent de plus en plus vite et tordent l’espace : la grille montre cette déformation.','Ils fusionnent en un seul trou noir. Aucune lumière : l’énergie part en ondes gravitationnelles.','En 0,2 s, l’équivalent de 3 Soleils transformé en ondes : plus de puissance que toutes les étoiles de l’Univers réunies.'],
+  draw(p,t){const cx=W/2,cy=H*.47,q=ease(seg(p,0,.5)),{ph,sep}=inspiral(q);
+   if(p<.5){const d=sep*170,x1=cx+d*Math.cos(ph),y1=cy+d*.45*Math.sin(ph),x2=cx-d*Math.cos(ph),y2=cy-d*.45*Math.sin(ph),Rs=34;lensN([[x1,y1,Rs,Rs*1.45],[x2,y2,Rs,Rs*1.45]],t*8);for(const [x,y] of [[x1,y1],[x2,y2]]){ctx.strokeStyle='rgba(255,225,190,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,Rs*1.02,0,TAU);ctx.stroke()}}
+   else{const k=seg(p,.5,.7),Rs=48*(1+.12*Math.sin(k*40)*(1-k));blackhole(cx,cy,Rs,t,{disk:0})}
+   gwGrid(cx,cy,6+q*26*(1-seg(p,.55,.9)*.8),t,1+q*3,.22);if(p>.5){const k=seg(p,.5,1);ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const R=(k*1400+i*160)%1400;ctx.strokeStyle=`rgba(120,210,255,${.5*(1-R/1400)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.stroke()}ctx.restore()}}},
+ {title:'Si un humain flottait à côté',cap:['À 1 000 km de la fusion, tu flottes hors de portée mortelle des marées… pour l’instant.','Chaque onde gravitationnelle t’allonge puis t’écrase, des dizaines puis des centaines de fois par seconde.','Près de la fusion, l’écart dépasse 10 % de ta taille : os et organes se déchirent.','Tu es secoué à mort par l’espace lui-même, sans qu’aucune lumière ne soit émise.'],
+  draw(p,t){sky(t);const ox=W*.75,oy=H*.45,q=ease(seg(p,0,.7)),{ph,sep}=inspiral(q);const d=sep*70;
+   if(p<.7){for(const s of [1,-1]){const x=ox+s*d*Math.cos(ph),y=oy+s*d*.45*Math.sin(ph);glow(x,y,40,'rgba(255,200,150,.25)');ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,16,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,225,190,.8)';ctx.lineWidth=2;ctx.stroke()}}else{ctx.fillStyle='#000';ctx.beginPath();ctx.arc(ox,oy,22,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,225,190,.8)';ctx.stroke()}
+   gwGrid(ox,oy,5+q*28,t,1+q*4,.2);const A=lerp(.02,.22,q)*Math.sin(ph*2),torn=seg(p,.72,.9);squeezed(W*.3,H*.5,130,A*(1-torn),torn*.3,1-torn);
+   if(torn>0){ctx.save();srand(12);for(let i=0;i<500;i++){const k=torn*(.5+rnd());ctx.fillStyle=`rgba(255,${Math.round(200-k*80)},${Math.round(180-k*80)},${.8*(1-torn*.5)})`;ctx.fillRect(W*.3+(rnd()-.5)*60*(1+k*6),H*.5+(rnd()-.5)*130*(1+k*3),2,2)}ctx.restore()}
+   hud([['Déformation du corps','± '+Math.round(lerp(2,22,q))+' %'],['Fréquence',fr(lerp(20,250,q**3))+' Hz (ralenti)']])}},
+ {title:'Si la Terre était sur leur route',cap:['En 2015, les ondes de deux trous noirs ont traversé la Terre après 1,3 milliard d’années de voyage.','Elles l’ont déformée de moins d’un millième de la taille d’un proton : seuls les détecteurs LIGO l’ont senti.','Même à une année-lumière de la fusion, la Terre ne serait déformée que d’une fraction de millimètre.','Le vrai danger serait de s’approcher : à 2 millions de km, les marées déchireraient la planète.'],
+  draw(p,t){if(p<.66){sky(t);const ex=W*.42,ey=H*.5,r=170;ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const R=((t*180+i*260)%1300);ctx.strokeStyle=`rgba(120,210,255,${.45*(1-R/1300)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(W*1.4,ey,R+200,0,TAU);ctx.stroke()}ctx.restore();earth(ex,ey,r,t);
+    hud([['Distance de la fusion',p<.4?'1,3 milliard d’années-lumière':'1 année-lumière'],['Déformation de la Terre',p<.4?'10⁻¹⁸ m':'0,2 mm']])}
+   else{const k=seg(p,.66,1),cx=W*.66,cy=H*.47;blackhole(cx,cy,60,t,{disk:seg(k,.5,.9)});const ex=lerp(W*.15,W*.36,ease(seg(k,0,.3))),str=seg(k,.2,.4);if(k<.45)earth(ex,cy,90,t,{sx:1+str*.6,sy:1-str*.25,crack:str});if(k>.4)stream(ex,cy,100,cx,cy,seg(k,.4,.95),150,.2);hud([['Distance',fr(Math.max(0,2.5e6*(1-k)))+' km']])}}}
+ ]},
+tde:{menu:'1. Vue de près   2. Un humain avec l’étoile   3. Notre Soleil',name:'L’étoile déchiquetée',col:'#ffb36b',sub:'une étoile avalée par un trou noir géant',end:'Les télescopes repèrent désormais des dizaines d’étoiles déchiquetées chaque année, dans des galaxies lointaines.',
+ ch:[
+ {title:'Ce qu’on verrait de près',cap:['Une étoile comme le Soleil passe trop près d’un trou noir d’un million de Soleils.','Les marées l’étirent : en quelques heures, elle est déchirée en un long ruban de gaz.','Environ la moitié est éjectée dans l’espace, l’autre moitié s’enroule autour du trou noir.','Ce gaz chauffe et brille plus que toute sa galaxie pendant des mois.'],
+  draw(p,t){const cx=W*.6,cy=H*.48,Rs=62,fl=seg(p,.6,.75)*(1-seg(p,.88,1)*.4);blackhole(cx,cy,Rs,t,{disk:seg(p,.55,.85)*1.4,bloom:fl*.8});
+   const q=ease(seg(p,0,.4)),sx=lerp(W*.06,cx-200,q),sy=lerp(H*.12,cy-30,q),str=seg(p,.28,.44),ang=Math.atan2(cy-sy,cx-sx);
+   if(p<.46){ctx.save();ctx.translate(sx,sy);ctx.rotate(ang);ctx.scale(1+str*1.8,1-str*.45);ball(0,0,30,'#fffbe6','#ffd36b','#ff8a3d','rgba(255,200,120,.4)');ctx.restore()}
+   if(p>.42){stream(sx,sy,34,cx,cy,seg(p,.42,.9),Rs*3,.25,.9,[255,225,160]);const k=seg(p,.45,.95);ctx.save();ctx.globalCompositeOperation='lighter';srand(17);for(let i=0;i<500;i++){const u=rnd(),d=k*(200+u*700);ctx.fillStyle=`rgba(255,${Math.round(200+u*40)},150,${.6*(1-u)})`;ctx.fillRect(sx+Math.cos(ang+Math.PI*.75+u*.3)*d,sy+Math.sin(ang+Math.PI*.75+u*.3)*d+(rnd()-.5)*30,2,2)}ctx.restore()}}},
+ {title:'Si un humain suivait l’étoile',cap:['Tu tombes avec l’étoile vers le trou noir géant.','L’étoile est déchirée à 100 millions de km, mais toi, tu es bien trop petit pour sentir ces marées.','En revanche, le ruban de gaz stellaire, à des milliers de degrés, te vaporiserait au passage.','Sans lui, tu franchirais l’horizon intact : il fait 6 millions de km de large.'],
+  draw(p,t){const cx=W*.55,cy=H*.48,Rs=140;blackhole(cx,cy,Rs,t,{disk:.5});stream(W*.1,H*.2,40,cx,cy,.3+p*.6,Rs*2.4,.25,.9,[255,225,160]);
+   const k=ease(seg(p,0,.6)),alt=p<.75;const x=alt?lerp(W*.88,cx+Rs*1.7,k):lerp(cx+Rs*1.4,cx,ease(seg(p,.75,1))),y=alt?lerp(H*.15,cy-Rs*.5,k):lerp(cy-Rs*.4,cy,ease(seg(p,.75,1)));
+   const heat=alt?seg(p,.4,.7):0;human(x,y,alt?60:60*(1-seg(p,.75,1)*.5),.4,1,heat,alt?1-seg(p,.66,.74):1);if(!alt)txt('sans le ruban de gaz :',W/2,H*.16,26,'#ffb36b','center',800);
+   hud([['Écart tête-pieds','imperceptible'],['Horizon','6 millions de km']])}},
+ {title:'Si c’était notre Soleil',cap:['Notre Soleil, Terre comprise, plonge vers un trou noir supermassif.','Le Soleil est déchiré en ruban. La Terre perd son étoile en quelques heures.','Lancée à grande vitesse, elle file vers l’espace intergalactique, ou tombe dans le trou noir.','Sans soleil, la surface passe sous −70 °C en un an. Seules les profondeurs restent tièdes grâce à la chaleur interne.'],
+  draw(p,t){if(p<.6){sky(t);const bx=lerp(W*1.2,W*.78,ease(seg(p,0,.35))),by=H*.5;blackhole(bx,by,50,t,{disk:seg(p,.35,.55)*1.2});const sx=W*.4,sy=H*.5,torn=seg(p,.28,.4);
+    if(torn<1){ctx.save();ctx.translate(sx,sy);ctx.scale(1+torn*1.5,1-torn*.4);ball(0,0,26,'#fffbe6','#ffd36b','#ff8a3d','rgba(255,200,120,.4)');ctx.restore()}if(p>.3)stream(sx,sy,30,bx,by,seg(p,.3,.6),150,.25,.9,[255,225,160]);
+    const a=t*.8,er=150,fly=seg(p,.38,.6);const exx=sx+er*Math.cos(a)-fly*500,eyy=sy+er*.4*Math.sin(a)+fly*120;ctx.strokeStyle=`rgba(120,170,255,${.3*(1-torn)})`;ctx.beginPath();ctx.ellipse(sx,sy,er,er*.4,0,0,TAU);ctx.stroke();earth(exx,eyy,16,t);
+    hud([['Température de surface','15 °C']])}
+   else{const k=seg(p,.6,1);sky(t,1);earth(W*.45,H*.5,190,t,{ice:ease(k),lights:clamp(1-k*1.2),atmo:1-k*.5});glow(W*.95,H*.15,lerp(90,10,k),'rgba(255,200,120,.5)');hud([['Température de surface',fr(lerp(15,-75,ease(k)))+' °C'],['Temps sans soleil',fr(lerp(0,12,k))+' mois']])}}}
+ ]},
+errant:{name:'Le trou noir errant',col:'#9aa7ff',sub:'un trou noir invisible traverse le système solaire',menu:'1. Ce qu’on verrait   2. Le système solaire   3. La Terre',end:'La Voie lactée cacherait 100 millions de trous noirs errants. Aucun n’est connu près de nous.',
+ ch:[
+ {title:'Ce qu’on verrait de près',cap:['Un trou noir errant de 10 Soleils traverse la galaxie. Sans gaz autour, il ne brille pas.','Seul indice : les étoiles derrière lui se déforment et s’éclairent un instant.','Le premier trou noir isolé a été repéré en 2022 grâce à ce seul effet de loupe.','Il pourrait foncer vers nous à 50 km/s sans qu’on le remarque avant les dernières années.'],
+  draw(p,t){const cx=lerp(W*1.15,W*.5,ease(seg(p,0,.7))),Rs=lerp(5,55,ease(seg(p,.1,.85)));blackhole(cx,H*.47,Rs,t*.3,{disk:0})}},
+ {title:'S’il traversait le système solaire',cap:['Il plonge dans le système solaire. Sa gravité de 10 Soleils bouscule toutes les orbites.','Les planètes partent sur des orbites folles : certaines sont avalées, d’autres éjectées.','Le Soleil lui-même est tiré hors de sa place.','En quelques mois, un ordre vieux de 4,6 milliards d’années est détruit.'],
+  draw(p,t){sky(t,.6);const f=Math.min(NB.length-1,Math.floor(p*(NB.length-1))),cx=W/2,cy=H*.5,sc=.95;const S=NB[f];
+   [50,82,114,150,200,250,300,345].forEach(a=>{ctx.strokeStyle='rgba(255,255,255,.06)';ctx.beginPath();ctx.arc(cx,cy,a*sc,0,TAU);ctx.stroke()});
+   S.pl.forEach((o,i)=>{if(o[2])return;ctx.strokeStyle=PC[i];ctx.globalAlpha=.5;ctx.beginPath();for(let k=Math.max(0,f-70);k<=f;k++){const q=NB[k].pl[i];k===Math.max(0,f-70)?ctx.moveTo(cx+q[0]*sc,cy+q[1]*sc):ctx.lineTo(cx+q[0]*sc,cy+q[1]*sc)}ctx.stroke();ctx.globalAlpha=1;ball(cx+o[0]*sc,cy+o[1]*sc,i===2?7:5+(i>3?3:0),'#fff',PC[i],PC[i])});
+   ball(cx+S.sun[0]*sc,cy+S.sun[1]*sc,14,'#fffbe6','#ffd36b','#ff8a3d','rgba(255,200,120,.4)');
+   const bx=cx+S.bh[0]*sc,by=cy+S.bh[1]*sc;glow(bx,by,70,'rgba(150,170,255,.25)');ctx.fillStyle='#000';ctx.beginPath();ctx.arc(bx,by,12,0,TAU);ctx.fill();ctx.strokeStyle='rgba(200,210,255,.9)';ctx.lineWidth=2;ctx.stroke();
+   txt('Terre',cx+S.pl[2][0]*sc+12,cy+S.pl[2][1]*sc-10,16,'#9fc5ff','left',700);hud([['Planètes encore en orbite',String(S.pl.filter(o=>!o[2]&&Math.hypot(o[0]-S.sun[0],o[1]-S.sun[1])<420).length)+' / 8'],['Distances','comprimées']])}},
+ {title:'Ce que vivrait la Terre',cap:['Vue de la Terre : une tache noire déforme le ciel nocturne, de plus en plus grande.','L’orbite terrestre s’allonge : étés brûlants près du Soleil, hivers glacés loin de lui.','Éjectée, la Terre devient une planète errante, plongée dans la nuit et le froid.','Rassurant : le trou noir connu le plus proche, Gaia BH1, est à 1 560 années-lumière.'],
+  draw(p,t){if(p<.3){blackhole(lerp(W*.9,W*.6,p/.3),H*.35,lerp(10,60,p/.3),t*.3,{disk:0});earth(W*.25,H*.78,230,t)}
+   else{sky(t);const k=seg(p,.3,.62),s=Math.sin(k*TAU*2),fz=seg(p,.62,1);const sunR=p<.62?lerp(60,180,Math.max(0,s)):lerp(60,6,fz);glow(W*.92,H*.2,sunR,'rgba(255,210,130,.6)');
+    earth(W*.42,H*.52,180,t,{heat:p<.62?Math.max(0,s)*.45:0,ice:p<.62?Math.max(0,-s)*.6:ease(fz),lights:fz*.6,atmo:1});
+    hud([['Saison',p<.62?(s>0?'fournaise':'glaciation'):'nuit éternelle'],['Température',p<.62?(s>0?'+ '+fr(30+s*50):'− '+fr(20-s*40))+' °C':'− '+fr(lerp(20,200,fz))+' °C']])}}}
+ ]},
+fauxvide:{menu:'1. Ce qu’on verrait   2. Un humain   3. La Terre',name:'La bulle de faux vide',col:'#7ff5ea',sub:'la fin hypothétique de toute matière',end:'C’est une hypothèse de physique théorique : rien n’indique que cela arrivera un jour.',
+ ch:[
+ {title:'Ce qu’on verrait',cap:['Une hypothèse vertigineuse : notre vide n’est peut-être pas le plus stable possible.','Si une bulle de « vrai vide » apparaissait, elle grandirait presque à la vitesse de la lumière.','Aucune lumière ne la précède : on ne la verrait qu’au moment où elle arrive.','À l’intérieur, les particules changent de propriétés : atomes, étoiles et chimie deviennent impossibles.'],
+  draw(p,t){sky(t);ctx.globalAlpha=.6;ctx.drawImage(PINKNEB,0,0);ctx.globalAlpha=1;bubble(W*1.7,H*.5,lerp(0,W*1.75,ease(seg(p,.35,.98))))}},
+ {title:'Si un humain la croisait',cap:['La paroi fonce vers toi à la vitesse de la lumière. Tu ne peux pas la voir venir.','Elle traverse ton corps en 6 milliardièmes de seconde (ici des milliards de fois ralentie).','Tes nerfs ont besoin d’environ un centième de seconde pour transmettre une douleur : tu ne sentirais rien.','Derrière la paroi, il ne reste rien qui ressemble à de la matière.'],
+  draw(p,t){sky(t);const x=W*.42,y=H*.5;human(x,y,150,.1+Math.sin(t*.6)*.05,1,0,1);const R=lerp(0,W*1.2,ease(seg(p,.3,.7)));bubble(W*1.3,y,R);
+   hud([['Traversée du corps','6 ns'],['Délai de la douleur','≈ 10 000 000 ns']])}},
+ {title:'Si elle atteignait la Terre',cap:['La Terre, tranquille, sans aucun signe avant-coureur.','La paroi l’engloutit en un vingtième de seconde, ici très ralenti.','Elle continuerait d’avaler planètes, étoiles et galaxies pendant des milliards d’années.','Rassurant : si c’est possible, les estimations placent ce risque bien au-delà de 10¹⁰⁰ ans.'],
+  draw(p,t){sky(t);earth(W*.42,H*.5,170,t);const R=lerp(0,W*2.2,ease(seg(p,.25,.75)));bubble(W*1.5,H*.5,R);if(p>.72){const k=seg(p,.72,1);const cx=lerp(W*.5,W*.8,k);bubble(cx+W*1.2,H*.5,W*1.2+k*200)}
+   hud([['Temps pour avaler la Terre','0,04 s']])}}
+ ]},
+eruption:{menu:'1. Vue de près   2. Un astronaute sur la Lune   3. La Terre frappée',name:'La super-éruption solaire',col:'#ffcc4d',sub:'la menace cosmique la plus réaliste',end:'Une tempête comme celle de 1859 se reproduira. Les réseaux électriques s’y préparent.',
+ ch:[
+ {title:'Ce qu’on verrait de près',cap:['Une région magnétique du Soleil se tord, puis claque comme un élastique.','L’éruption libère en quelques minutes l’énergie de milliards de bombes à hydrogène.','Puis une éjection de masse coronale part : des milliards de tonnes de plasma à plus de 2 000 km/s.','Elle peut atteindre la Terre en moins d’une journée : en 1859, elle a mis 17,6 heures.'],
+  draw(p,t){sky(t,.5);const cx=W*.08,cy=H*.55,r=520;sunBall(cx,cy,r,t);const lx=cx+r*.93,ly=cy-r*.38;loop(lx,ly,70,seg(p,0,.25),t);
+   if(p>.28&&p<.5){const k=seg(p,.28,.5);flash((1-k)**2*.7,'255,250,230');glow(lx,ly,lerp(60,300,k),`rgba(255,255,240,${1-k*.5})`)}
+   if(p>.45)cme(lx,ly,lerp(20,900,ease(seg(p,.45,1))),1-seg(p,.9,1)*.5);hud([['Vitesse du nuage',p>.45?'2 000 km/s':'—']])}},
+ {title:'Si un astronaute était sur la Lune',cap:['Un astronaute sur la Lune, sans la protection du champ magnétique terrestre.','Les particules de l’éruption arrivent en quelques dizaines de minutes : dose dangereuse en quelques heures.','En août 1972, entre Apollo 16 et 17, une tempête de ce genre aurait pu rendre gravement malades des astronautes.','Sur Terre, toi tu ne sens rien : l’atmosphère et le champ magnétique te protègent.'],
+  draw(p,t){sky(t,.8);glow(W*.1,H*.12,260,'rgba(255,245,220,.6)');ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(W*.1,H*.12,26,0,TAU);ctx.fill();
+   const rain=seg(p,.22,.35);streaks(Math.round(rain*120),.5*rain,.65,t,'255,230,180');ball(W*.82,H*.22,46,'#9fd0ff','#3a7bd5','#1d3f80','rgba(110,170,255,.3)');
+   const g=ctx.createRadialGradient(W/2,H+900,800,W/2,H+900,1150);g.addColorStop(0,'#8d8f97');g.addColorStop(1,'#55575f');ctx.fillStyle=g;ctx.beginPath();ctx.arc(W/2,H+900,1150,0,TAU);ctx.fill();
+   srand(4);for(let i=0;i<14;i++){const x=rnd()*W,y=H-200+rnd()*190;ctx.fillStyle='rgba(40,42,50,.35)';ctx.beginPath();ctx.ellipse(x,y+40,30+rnd()*50,8+rnd()*10,0,0,TAU);ctx.fill()}
+   human(W*.45,H-262,130,0,1,0,1);const dose=p<.25?0:lerp(0,4,seg(p,.25,.8));hud([['Dose reçue',dose.toFixed(1).replace('.',',')+' Sv'],['Dose dangereuse','≈ 1 Sv']])}},
+ {title:'Quand elle frappe la Terre',cap:['Le nuage de plasma frappe le champ magnétique terrestre et l’écrase.','Des aurores illuminent le ciel jusque vers les tropiques, comme en 1859.','Les courants induits grillent des transformateurs : pannes géantes, satellites et GPS hors service.','En juillet 2012, une tempête de cette force a croisé l’orbite terrestre, neuf jours après notre passage.'],
+  draw(p,t){sky(t);const ex=W*.6,ey=H*.5,r=150,comp=ease(seg(p,.1,.35));magneto(ex,ey,r,comp,.35);
+   const bow=ex-r*2.6*(1-comp*.3);ctx.save();ctx.globalCompositeOperation='lighter';srand(3);for(let i=0;i<500;i++){const y=rnd()*H,sp=rnd(),x=((t*300*(.6+sp))+rnd()*W)%W;if(x>bow-30)continue;ctx.fillStyle=`rgba(255,200,120,${.5*seg(p,.02,.15)})`;ctx.fillRect(x,y,3,1.5)}ctx.strokeStyle=`rgba(255,210,150,${.6*seg(p,.05,.2)})`;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(ex,ey,ex-bow,H*.48,0,Math.PI*.55,Math.PI*1.45);ctx.stroke();ctx.restore();
+   const out=seg(p,.5,.62);const lt=p<.5?1:out<1?(Math.sin(t*25)>0?.6:.1)*(1-out)+.05:.05;earth(ex,ey,r,t,{lights:lt});aurora(ex,ey,r,seg(p,.25,.4));
+   hud([['Champ terrestre',p<.1?'calme':'écrasé'],['Réseau électrique',p<.5?'en service':'en panne']])}}
+ ]}
+};
+</script>
+</body>
+</html>
