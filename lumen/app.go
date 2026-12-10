@@ -29,6 +29,7 @@ type App struct {
 	cacheDir string
 	art      *ArtManager
 	trk      *tracker
+	mon      *monitorState
 	selfPID  uint32
 
 	mu        sync.RWMutex
@@ -84,6 +85,8 @@ func NewApp() *App {
 	a.store = newStore(a.dataDir)
 	a.art = newArtManager(a)
 	a.trk = newTracker(a)
+	a.mon = newMonitorState()
+	a.mon.platform = newPlatformMonitor(a.mon)
 	return a
 }
 
@@ -277,6 +280,9 @@ func (a *App) Launch(id string) string {
 	}
 	a.store.Update(func(d *Data) { d.LastLaunch[id] = time.Now().Unix() })
 	s := a.store.Settings()
+	if s.PerfMode && s.KillBloatOnLaunch {
+		go a.killSuggested(true)
+	}
 	if s.PerfMode {
 		if s.CloseOnLaunch {
 			go func() {
@@ -576,6 +582,8 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/art":
 		a.serveArt(w, r)
+	case "/picon":
+		a.serveIcon(w, r)
 	case "/thumb":
 		a.serveThumb(w, r)
 	case "/file":

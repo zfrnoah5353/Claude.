@@ -44,6 +44,8 @@ const P = {
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   gamepad: '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".8" fill="currentColor"/><circle cx="17.5" cy="13" r=".8" fill="currentColor"/>',
+  activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  thermo: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0Z"/><path d="M12 10v7"/>',
   steam: '<circle cx="12" cy="12" r="9.5"/><circle cx="15.5" cy="9" r="2.6"/><circle cx="8.6" cy="15.2" r="1.8"/><path d="m3 13.3 4.2 1.7M10 14l3.6-2.8"/>',
   epic: '<path d="M5 3h14v14l-7 4-7-4Z"/><path d="M9 7h-1.5v7H9M12 7v7M15 7h1.5v3.5H15"/>',
   riot: '<path d="M4 7l13-4 3 14h-3l-1-6-1 7h-3l-.5-5-1 5H7.5l-.5-4-1 4H4Z"/>',
@@ -194,7 +196,7 @@ function perGame(from, to) {
 function renderChrome() {
   $('.brand-mark').innerHTML = LOGO;
   $('.splash-logo').innerHTML = LOGO;
-  const icons = { home: 'home', library: 'grid', stats: 'chart', captures: 'image', local: 'hdd', performance: 'gear' };
+  const icons = { monitor: 'activity', home: 'home', library: 'grid', stats: 'chart', captures: 'image', local: 'hdd', performance: 'gear' };
   $$('#nav .nav-btn, .side-bottom .nav-btn').forEach(b => {
     if (b.id === 'perf-btn') { b.innerHTML = ico('bolt'); return; }
     b.innerHTML = ico(icons[b.dataset.tab || b.dataset.view]);
@@ -256,7 +258,7 @@ function go(view, opts = {}) {
   if (view === 'home') S.heroId = null;
   if (opts.tab) S.tab = opts.tab;
   S.view = view;
-  stopPerfPoll();
+  stopPerfPoll(); stopMon();
   render();
 }
 function render() {
@@ -264,6 +266,7 @@ function render() {
   let html = '';
   if (S.view === 'home' || S.view === 'game') html = viewHero();
   else if (S.view === 'library') html = viewLibrary();
+  else if (S.view === 'monitor') html = viewMonitor();
   else html = viewHub();
   v.innerHTML = html;
   updateNav(); renderRail(); renderNowPlaying();
@@ -271,6 +274,7 @@ function render() {
 }
 function afterRender() {
   if (S.view === 'library') { $('#grid').innerHTML = gridHTML(); setAmbient(featured()); }
+  if (S.view === 'monitor') { placeTabPill(); startMon(); }
   if (S.view === 'hub') { placeTabPill(); if (S.tab === 'performance') startPerfPoll(); if (S.tab === 'captures') loadCaptures(); }
 }
 
@@ -589,6 +593,7 @@ function tabPerf() {
     ${optRow('lowerSelf', 'cpu', 'Priorité basse pour Lumen', 'Lumen passe en priorité CPU basse tant qu\'un jeu tourne.', !s.perfMode)}
     ${optRow('highPowerPlan', 'power', 'Plan d\'alimentation « Performances élevées »', 'Active le mode hautes performances de Windows pendant la partie, puis remet ton plan habituel.', !s.perfMode)}
     ${optRow('boostPriority', 'rocket', 'Priorité CPU haute pour le jeu', 'Donne la priorité au jeu. Jamais appliqué aux jeux Riot (anti-triche Vanguard).', !s.perfMode)}
+    ${optRow('killBloatOnLaunch', 'trash', 'Fermer les programmes inutiles au lancement', 'OneDrive, Teams, Widgets, Adobe… sont fermés automatiquement quand tu lances un jeu.', !s.perfMode)}
     ${optRow('closeOnLaunch', 'x', 'Fermer complètement Lumen au lancement', '0 Mo utilisé pendant le jeu, mais le temps de jeu n\'est plus mesuré.', !s.perfMode)}
   </div>
   <div class="panel"><div class="head"><h2>${ico('clock', 'width="16" height="16"')}Détection des jeux</h2></div>
@@ -653,6 +658,7 @@ function tabSystem() {
   return `
   <div class="panel"><div class="head"><h2>${ico('monitor', 'width="16" height="16"')}Démarrage</h2></div>
     ${optRow('startWithWindows', 'power', 'Lancer Lumen au démarrage de Windows', 'Lumen s\'ouvre quand tu allumes ton PC.')}
+    ${optRow('topbarStats', 'activity', 'CPU, GPU et température dans la barre du haut', 'Affiche en permanence l\'état du PC en haut de Lumen (mise à jour toutes les 3 s).')}
     ${optRow('startMinimized', 'minimize', 'Démarrer réduit', 'Au démarrage de Windows, Lumen reste dans la barre des tâches.')}
   </div>
   <div class="panel"><div class="head"><h2>${ico('hdd', 'width="16" height="16"')}Données</h2></div>
@@ -769,6 +775,7 @@ const ACTIONS = {
     const v = !settings()[d.k];
     el.classList.toggle('on', v);
     await saveSettings({ [d.k]: v });
+    if (d.k === 'topbarStats') updateTopStats();
     if (d.k === 'ambient' || d.k === 'animations') { ambCur = ''; setAmbient(featured()); }
   },
   poll: d => { saveSettings({ pollSeconds: +d.v }); $$('[data-act=poll]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
@@ -817,6 +824,302 @@ const ACTIONS = {
   winMax: () => rt.WindowToggleMaximise(),
   winClose: () => rt.Quit(),
 };
+
+// ------------------------------------------------------------------ system monitor
+const MON = { tab: 'overview', timer: 0, hist: { cpu: [], ram: [], gpu: [], temp: [] }, last: null, procs: null, pFilter: 'all', pSort: 'ram', pq: '', startup: null, clean: null, shown: false, sysOnce: false };
+const MTABS = [['overview', "Vue d'ensemble"], ['processes', 'Programmes & RAM'], ['startup', 'Démarrage'], ['cleanup', 'Nettoyage']];
+const KIND = {
+  bloat: ['Inutile', '#fb7185'], launcher: ['Launcher', '#a78bfa'], browser: ['Navigateur', '#38bdf8'], app: ['Application', '#34d399'],
+  background: ['Arrière-plan', '#fbbf24'], driver: ['Pilote', '#94a3b8'], system: ['Windows', '#64748b'], game: ['Jeu', '#22c55e'], self: ['Lumen', 'rgb(var(--accent-rgb))'],
+};
+const pct = v => `${Math.round(v)}<small>%</small>`;
+function tempClass(c) { return c >= 85 ? 'hot' : c >= 70 ? 'warm' : 'cool'; }
+function tempLabel(c) { return c >= 85 ? 'Très chaud' : c >= 70 ? 'Chaud' : c >= 50 ? 'Normal' : 'Frais'; }
+function fmtRate(b) { return b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} Mo/s` : `${Math.round(b / 1024)} Ko/s`; }
+function fmtUptime(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d} j ${h} h` : h ? `${h} h ${m} min` : `${m} min`; }
+
+function areaPath(vals, w, h, max = 100) {
+  if (vals.length < 2) return ['', ''];
+  const step = w / 59, off = w - (vals.length - 1) * step;
+  const pts = vals.map((v, i) => [off + i * step, h - Math.max(0, Math.min(1, v / max)) * (h - 4) - 2]);
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], cx = (x0 + x1) / 2;
+    d += ` C${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+  return [d, `${d} L${pts[pts.length - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`];
+}
+function chartSVG(id, color) {
+  return `<svg class="mchart" viewBox="0 0 300 70" preserveAspectRatio="none"><defs><linearGradient id="gr-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".45"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path id="a-${id}" fill="url(#gr-${id})"/><path id="l-${id}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function setChart(id, vals, max) {
+  const [l, a] = areaPath(vals, 300, 70, max);
+  const pl = document.getElementById('l-' + id), pa = document.getElementById('a-' + id);
+  if (pl) { pl.setAttribute('d', l); pa.setAttribute('d', a); }
+}
+
+function viewMonitor() {
+  crumbs(`Moniteur système<span class="sub">${MTABS.find(t => t[0] === MON.tab)[1]}</span>`);
+  return `<div class="page" id="hub"><div class="hub-head"><div class="tabs"><div class="tab-pill"></div>${MTABS.map(([k, l]) => `<button class="tab ${MON.tab === k ? 'on' : ''}" data-act="mtab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <span class="live-dot"><i></i>En direct</span></div><div id="tabbody">${monBody()}</div></div>`;
+}
+function monBody() { return { overview: monOverview, processes: monProcesses, startup: monStartup, cleanup: monCleanup }[MON.tab](); }
+function switchMonTab(tab) {
+  MON.tab = tab; MON.shown = false;
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+  crumbs(`Moniteur système<span class="sub">${MTABS.find(t => t[0] === tab)[1]}</span>`);
+  $('#tabbody').innerHTML = monBody();
+  placeTabPill(); startMon();
+}
+
+// ---- overview
+function monOverview() {
+  return `<div class="cols c4">
+    <div class="panel mcard"><div class="mtop"><div class="mic" style="--c:rgb(var(--accent-rgb))">${ico('cpu')}</div><div><div class="lbl">Processeur</div><div class="mval" id="m-cpu">—</div></div></div><div class="msub" id="m-cpu-s">—</div>${chartSVG('cpu', 'rgb(var(--accent-rgb))')}</div>
+    <div class="panel mcard"><div class="mtop"><div class="mic" style="--c:#22d3ee">${ico('ram')}</div><div><div class="lbl">Mémoire vive</div><div class="mval" id="m-ram">—</div></div></div><div class="msub" id="m-ram-s">—</div>${chartSVG('ram', '#22d3ee')}</div>
+    <div class="panel mcard"><div class="mtop"><div class="mic" style="--c:#f472b6">${ico('monitor')}</div><div><div class="lbl">Carte graphique</div><div class="mval" id="m-gpu">—</div></div></div><div class="msub" id="m-gpu-s">—</div>${chartSVG('gpu', '#f472b6')}</div>
+    <div class="panel mcard" id="m-temp-card"><div class="mtop"><div class="mic" style="--c:#fb923c">${ico('thermo')}</div><div><div class="lbl">Température</div><div class="mval" id="m-temp">—</div></div></div><div class="msub" id="m-temp-s">—</div>${chartSVG('temp', '#fb923c')}</div>
+  </div>
+  <div class="cols c2">
+    <div class="panel"><div class="head"><h2>${ico('thermo', 'width="16" height="16"')}Capteurs</h2><small style="color:var(--dim)" id="m-procs"></small></div><div id="m-sensors" class="sensors"></div></div>
+    <div class="panel reclaim" id="m-reclaim"><div class="head"><h2>${ico('rocket', 'width="16" height="16"')}RAM récupérable</h2></div><div id="m-reclaim-b"><span style="color:var(--dim)">Analyse des programmes…</span></div></div>
+  </div>
+  <div class="cols c2e">
+    <div class="panel"><div class="head"><h2>${ico('hdd', 'width="16" height="16"')}Disques</h2></div><div id="m-disks" class="disks"></div></div>
+    <div class="panel"><div class="head"><h2>${ico('info', 'width="16" height="16"')}Mon PC</h2></div><div id="m-sys" class="kv"></div></div>
+  </div>`;
+}
+function renderOverview(s) {
+  const H = MON.hist, el = id => document.getElementById(id);
+  if (!el('m-cpu')) return;
+  el('m-cpu').innerHTML = pct(s.cpu);
+  el('m-cpu-s').textContent = `${s.cpuFreq ? s.cpuFreq.toFixed(2).replace('.', ',') + ' GHz · ' : ''}${s.threads} threads · ${s.procs} processus`;
+  const ramP = s.ramTotal ? s.ramUsed / s.ramTotal * 100 : 0;
+  el('m-ram').innerHTML = pct(ramP);
+  el('m-ram-s').textContent = `${fmtSize(s.ramUsed)} / ${fmtSize(s.ramTotal)} · ${fmtSize(s.ramTotal - s.ramUsed)} libres`;
+  const g0 = (s.gpus || [])[0];
+  const gUtil = g0 && g0.util >= 0 ? g0.util : s.gpuUtil;
+  el('m-gpu').innerHTML = gUtil >= 0 ? pct(gUtil) : '—';
+  const vram = g0 && g0.memTotal ? `${fmtSize(g0.memUsed)} / ${fmtSize(g0.memTotal)} VRAM` : s.vramUsed ? `${fmtSize(s.vramUsed)} VRAM utilisée` : '';
+  el('m-gpu-s').textContent = [g0 ? g0.name : 'GPU', vram].filter(Boolean).join(' · ');
+  const gt = g0 && g0.temp >= 0 ? g0.temp : null;
+  const mainTemp = gt ?? (s.temps && s.temps[0] ? s.temps[0].c : null);
+  const card = el('m-temp-card');
+  card.classList.remove('hot', 'warm', 'cool');
+  if (mainTemp != null) {
+    card.classList.add(tempClass(mainTemp));
+    el('m-temp').innerHTML = `${Math.round(mainTemp)}<small>°C</small>`;
+    el('m-temp-s').textContent = `${gt != null ? 'GPU' : 'Carte mère'} · ${tempLabel(mainTemp)}`;
+    if (mainTemp >= 90 && !MON.warned) { MON.warned = true; toast(`Attention : ${gt != null ? 'GPU' : 'PC'} à ${Math.round(mainTemp)} °C`, 'thermo'); }
+  } else { el('m-temp').textContent = '—'; el('m-temp-s').textContent = 'Capteur non disponible'; }
+  const push = (a, v) => { if (!a.length) for (let i = 0; i < 59; i++) a.push(v); a.push(v); if (a.length > 60) a.shift(); };
+  push(H.cpu, s.cpu); push(H.ram, ramP); push(H.gpu, Math.max(0, gUtil)); push(H.temp, mainTemp ?? 0);
+  setChart('cpu', H.cpu); setChart('ram', H.ram); setChart('gpu', H.gpu); setChart('temp', H.temp, 100);
+
+  const sensors = [];
+  (s.gpus || []).forEach(g => {
+    if (g.temp >= 0) sensors.push([`${g.name}`, `${g.temp} °C`, g.temp, 100]);
+    if (g.fan >= 0) sensors.push(['Ventilateur GPU', `${g.fan} %`, g.fan, 100, true]);
+    if (g.power >= 0) sensors.push(['Consommation GPU', `${Math.round(g.power)} W`, g.power, 450, true]);
+    if (g.clock > 0) sensors.push(['Fréquence GPU', `${g.clock} MHz`, g.clock, 3000, true]);
+  });
+  (s.temps || []).forEach(t => sensors.push([t.label, `${Math.round(t.c)} °C`, t.c, 100]));
+  sensors.push(['Réseau ↓', fmtRate(s.netDown), s.netDown, 12.5e6, true], ['Réseau ↑', fmtRate(s.netUp), s.netUp, 5e6, true]);
+  const hasTemp = sensors.some(x => !x[4]);
+  el('m-sensors').innerHTML = sensors.map(([n, v, val, max, neutral]) => `<div class="sensor ${neutral ? '' : tempClass(val)}"><span>${esc(n)}</span><div class="sbar"><i style="width:${Math.min(100, val / max * 100)}%"></i></div><b>${v}</b></div>`).join('') +
+    (hasTemp ? '' : `<div class="note">${ico('info')}Windows ne donne pas la température du processeur sans pilote spécial (non inclus pour éviter les alertes antivirus). Les cartes graphiques NVIDIA sont lues directement.</div>`);
+  el('m-procs').textContent = `actualisé toutes les 1,5 s`;
+  el('m-disks').innerHTML = (s.disks || []).map(d => { const u = d.total - d.free, p = d.total ? u / d.total * 100 : 0; return `<div class="disk"><div class="dtop"><b>${esc(d.root)}</b><span>${esc(d.label || 'Disque local')}</span><em>${fmtSize(d.free)} libres sur ${fmtSize(d.total)}</em></div><div class="dbar ${p > 90 ? 'hot' : p > 75 ? 'warm' : ''}"><i style="width:${p}%"></i></div></div>`; }).join('');
+  if (!MON.sysOnce || Math.random() < .1) {
+    MON.sysOnce = true;
+    el('m-sys').innerHTML = [['Système', s.os || 'Windows'], ['Processeur', s.cpuName || '—'], ['Carte graphique', (s.gpus || []).map(g => g.name).join(' + ') || '—'], ['Mémoire', fmtSize(s.ramTotal)], ['Allumé depuis', fmtUptime(s.uptime)]]
+      .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  }
+}
+function renderReclaim() {
+  const b = $('#m-reclaim-b'); if (!b || !MON.procs) return;
+  const sug = MON.procs.filter(p => p.suggest);
+  const tot = sug.reduce((a, p) => a + p.ram, 0);
+  b.innerHTML = sug.length ? `<div class="rbig">${fmtSize(tot)}</div><div style="color:var(--muted);font-size:13px;margin:2px 0 12px">utilisés par ${sug.length} programme${sug.length > 1 ? 's' : ''} dont tu n'as pas besoin pour jouer</div>
+    <div class="rlist">${sug.slice(0, 5).map(p => `<span>${procIcon(p)}${esc(p.name)}<em>${fmtSize(p.ram)}</em></span>`).join('')}</div>
+    <div class="btn-row" style="margin-top:14px"><button class="btn acc" data-act="killAll">${ico('rocket')}Tout fermer</button><button class="btn" data-act="mtab" data-tab="processes">Voir le détail</button></div>`
+    : `<div class="rbig" style="color:var(--good)">${ico('check', 'width="34" height="34"')}</div><div style="color:var(--muted);font-size:13px">Rien d'inutile ne tourne en ce moment. Ton PC est prêt pour jouer ✨</div>`;
+}
+
+// ---- processes
+function procIcon(p) {
+  const letter = esc((p.name || '?').trim()[0] || '?').toUpperCase();
+  return `<span class="picon" style="--h:${hash(p.key) % 360}"><b>${letter}</b>${p.path && !MOCK ? `<img src="/picon?p=${encodeURIComponent(p.path)}" alt="" onerror="this.remove()">` : ''}</span>`;
+}
+function monProcesses() {
+  return `<div class="panel reclaim-hero" id="p-hero"></div>
+  <div class="panel"><div class="head" style="flex-wrap:wrap">
+    <div class="seg">${[['all', 'Tout'], ['suggest', 'Inutiles'], ['app', 'Applications'], ['background', 'Arrière-plan'], ['system', 'Windows']].map(([k, l]) => `<button class="${MON.pFilter === k ? 'on' : ''}" data-act="pfilter" data-f="${k}">${l}</button>`).join('')}</div>
+    <div style="display:flex;gap:10px;align-items:center"><div class="search">${ico('search')}<input id="pq" placeholder="Chercher un programme…" value="${esc(MON.pq)}" spellcheck="false"></div>
+    <div class="seg">${[['ram', 'RAM'], ['cpu', 'CPU'], ['name', 'Nom']].map(([k, l]) => `<button class="${MON.pSort === k ? 'on' : ''}" data-act="psort" data-s="${k}">${l}</button>`).join('')}</div></div></div>
+    <div class="ptable" id="ptable"><div style="color:var(--dim);padding:20px">Analyse des programmes…</div></div></div>`;
+}
+function filteredProcs() {
+  let l = MON.procs || [];
+  const f = MON.pFilter;
+  if (f === 'suggest') l = l.filter(p => p.suggest);
+  else if (f === 'app') l = l.filter(p => ['app', 'browser', 'launcher', 'game', 'bloat'].includes(p.kind) && p.windowed);
+  else if (f === 'background') l = l.filter(p => !p.windowed && !['system', 'self'].includes(p.kind));
+  else if (f === 'system') l = l.filter(p => p.kind === 'system');
+  else l = l.filter(p => p.kind !== 'system' || p.ram > 150 * 1048576);
+  if (MON.pq) { const q = MON.pq.toLowerCase(); l = l.filter(p => p.name.toLowerCase().includes(q) || p.exe.includes(q)); }
+  const by = { ram: (a, b) => b.ram - a.ram, cpu: (a, b) => b.cpu - a.cpu, name: (a, b) => a.name.localeCompare(b.name, 'fr') }[MON.pSort];
+  return l.slice().sort(by);
+}
+function renderProcs() {
+  const t = $('#ptable'); if (!t || !MON.procs) return;
+  const list = filteredProcs().slice(0, 150);
+  const max = Math.max(1, ...list.map(p => p.ram));
+  t.classList.toggle('static', MON.shown);
+  t.innerHTML = list.map((p, i) => {
+    const [kl, kc] = KIND[p.kind] || ['', '#888'];
+    return `<div class="prow2 ${p.suggest ? 'sug' : ''}" style="--i:${Math.min(i, 20)}" data-pkey="${esc(p.key)}">${procIcon(p)}
+      <div class="pn"><b>${esc(p.name)}</b><span>${esc(p.tip || p.exe)}</span></div>
+      <span class="kind" style="--c:${kc}">${kl}</span>
+      <span class="pc">${p.pids.length > 1 ? p.pids.length + ' proc.' : ''}</span>
+      <span class="pcpu ${p.cpu > 25 ? 'hi' : ''}">${p.cpu >= 0.1 ? p.cpu.toFixed(1).replace('.', ',') + ' %' : '0 %'}</span>
+      <div class="pram"><b>${fmtSize(p.ram)}</b><div class="sbar"><i style="width:${p.ram / max * 100}%"></i></div></div>
+      ${p.killable ? `<button class="btn sm ${p.suggest ? 'acc' : 'danger'}" data-act="kill" data-key="${esc(p.key)}">${ico('x')}Fermer</button>` : `<span class="lock" data-tip="Protégé">${ico('key')}</span>`}
+    </div>`;
+  }).join('') || `<div class="empty">${ico('search')}<b>Rien ici</b><span>${MON.pFilter === 'suggest' ? 'Aucun programme inutile ne tourne 🎉' : 'Aucun programme ne correspond.'}</span></div>`;
+  MON.shown = true;
+  const h = $('#p-hero'); if (!h) return;
+  const sug = MON.procs.filter(p => p.suggest), tot = sug.reduce((a, p) => a + p.ram, 0);
+  const used = MON.procs.reduce((a, p) => a + p.ram, 0);
+  h.innerHTML = `<div class="rh-ic">${ico(sug.length ? 'rocket' : 'check')}</div><div style="flex:1"><h2>${sug.length ? `${sug.length} programme${sug.length > 1 ? 's' : ''} inutile${sug.length > 1 ? 's' : ''} · ${fmtSize(tot)} récupérables` : 'Aucun programme inutile'}</h2>
+    <p>${sug.length ? `${sug.map(p => esc(p.name)).slice(0, 6).join(', ')}${sug.length > 6 ? '…' : ''}` : 'Tout ce qui tourne a l\'air utile.'} — ${MON.procs.length} programmes utilisent ${fmtSize(used)} au total.</p></div>
+    ${sug.length ? `<button class="btn acc" data-act="killAll">${ico('rocket')}Tout fermer</button>` : ''}`;
+}
+
+// ---- startup
+function monStartup() {
+  return `<div class="panel"><div class="head"><h2>${ico('power', 'width="16" height="16"')}Programmes lancés au démarrage de Windows <small id="st-count"></small></h2><button class="btn sm" data-act="stRefresh">${ico('refresh')}Actualiser</button></div>
+    <p style="color:var(--dim);font-size:12.5px;margin:-4px 0 12px">Désactive ce que tu n'utilises pas : Windows démarrera plus vite et tu auras plus de RAM libre. Rien n'est désinstallé, tu peux réactiver quand tu veux.</p>
+    <div class="ptable" id="sttable"><div style="color:var(--dim);padding:20px">Chargement…</div></div></div>`;
+}
+async function loadStartup(force) {
+  if (!MON.startup || force) MON.startup = await api.GetStartupItems() || [];
+  const t = $('#sttable'); if (!t) return;
+  const on = MON.startup.filter(s => s.enabled).length;
+  $('#st-count').textContent = `${on} activé${on > 1 ? 's' : ''} sur ${MON.startup.length}`;
+  t.innerHTML = MON.startup.map((s, i) => `<div class="prow2 st ${s.enabled ? '' : 'off'}" style="--i:${Math.min(i, 20)}">${procIcon({ key: s.id, name: s.name, path: s.path })}
+    <div class="pn"><b>${esc(s.name)}</b><span title="${esc(s.command)}">${esc(s.command)}</span></div>
+    <span class="kind" style="--c:#94a3b8">${esc(s.location)}</span>
+    <span class="pc">${s.enabled ? 'Activé' : 'Désactivé'}</span>
+    <button class="switch ${s.enabled ? 'on' : ''}" data-act="stToggle" data-id="${esc(s.id)}"></button></div>`).join('') ||
+    `<div class="empty">${ico('check')}<b>Aucun programme au démarrage</b></div>`;
+}
+
+// ---- cleanup
+function monCleanup() {
+  return `<div class="panel"><div class="head"><h2>${ico('trash', 'width="16" height="16"')}Nettoyage <small id="cl-total"></small></h2><button class="btn acc" data-act="cleanAll">${ico('sparkles')}Tout nettoyer</button></div>
+    <div class="cleans" id="cleans"><div style="color:var(--dim)">Analyse du disque…</div></div></div>`;
+}
+async function loadCleanup(force) {
+  if (!MON.clean || force) MON.clean = await api.GetCleanup() || [];
+  const c = $('#cleans'); if (!c) return;
+  const icons = { temp: 'clock', recycle: 'trash', crash: 'info', dx: 'layers' };
+  $('#cl-total').textContent = `${fmtSize(MON.clean.filter(x => x.id !== 'dx').reduce((a, x) => a + x.size, 0))} à libérer`;
+  c.innerHTML = MON.clean.map((x, i) => `<div class="clean" style="--i:${i}"><div class="ic">${ico(icons[x.id] || 'trash')}</div><b>${esc(x.name)}</b><p>${esc(x.desc)}</p>
+    <div class="cfoot"><div><div class="csize">${x.size ? fmtSize(x.size) : '0 o'}</div><span>${x.count} fichier${x.count > 1 ? 's' : ''}</span></div><button class="btn sm ${x.id === 'dx' ? '' : 'acc'}" data-act="clean" data-id="${x.id}" ${x.size ? '' : 'disabled'}>Nettoyer</button></div></div>`).join('');
+}
+
+// ---- polling
+async function monTick() {
+  if (document.hidden || S.view !== 'monitor') return;
+  if (MON.tab === 'overview') {
+    const s = await api.GetSysStats(); MON.last = s; renderOverview(s);
+    if (!MON.procs || Date.now() - (MON.procAt || 0) > 6000) { MON.procAt = Date.now(); MON.procs = await api.GetProcesses() || []; renderReclaim(); }
+  } else if (MON.tab === 'processes') { MON.procs = await api.GetProcesses() || []; renderProcs(); }
+}
+function startMon() {
+  stopMon();
+  if (S.view !== 'monitor') return;
+  if (MON.tab === 'startup') return loadStartup();
+  if (MON.tab === 'cleanup') return loadCleanup(true);
+  monTick();
+  MON.timer = setInterval(monTick, MON.tab === 'overview' ? 1500 : 3000);
+}
+function stopMon() { clearInterval(MON.timer); MON.timer = 0; }
+
+// ---- top bar mini stats
+let topTimer = 0;
+function updateTopStats() {
+  clearInterval(topTimer);
+  const el = $('#topstats');
+  if (!settings().topbarStats) { el.innerHTML = ''; return; }
+  const tick = async () => {
+    if (document.hidden) return;
+    const s = S.view === 'monitor' && MON.last ? MON.last : await api.GetSysStats();
+    const g0 = (s.gpus || [])[0];
+    const t = g0 && g0.temp >= 0 ? g0.temp : s.temps && s.temps[0] ? Math.round(s.temps[0].c) : null;
+    el.innerHTML = `<button class="tstat" data-act="nav" data-view="monitor"><span>CPU <b>${Math.round(s.cpu)}%</b></span><span>RAM <b>${s.ramTotal ? Math.round(s.ramUsed / s.ramTotal * 100) : 0}%</b></span>${(g0 && g0.util >= 0) || s.gpuUtil >= 0 ? `<span>GPU <b>${Math.round(g0 && g0.util >= 0 ? g0.util : s.gpuUtil)}%</b></span>` : ''}${t != null ? `<span class="${tempClass(t)}">${ico('thermo')}<b>${t}°</b></span>` : ''}</button>`;
+  };
+  tick(); topTimer = setInterval(tick, 3000);
+}
+
+Object.assign(ACTIONS, {
+  mtab: d => { if (S.view !== 'monitor') { MON.tab = d.tab; go('monitor'); } else switchMonTab(d.tab); },
+  pfilter: d => { MON.pFilter = d.f; $$('[data-act=pfilter]').forEach(b => b.classList.toggle('on', b.dataset.f === d.f)); MON.shown = false; renderProcs(); },
+  psort: d => { MON.pSort = d.s; $$('[data-act=psort]').forEach(b => b.classList.toggle('on', b.dataset.s === d.s)); renderProcs(); },
+  kill: async d => {
+    const p = (MON.procs || []).find(x => x.key === d.key); if (!p) return;
+    if (p.kind === 'app' || p.kind === 'browser' || p.kind === 'game') {
+      if (!await dialog(`Fermer ${p.name} ?`, 'Pense à enregistrer ton travail : les modifications non sauvegardées seront perdues.', { ok: 'Fermer', danger: true })) return;
+    }
+    const row = document.querySelector(`[data-pkey="${CSS.escape(d.key)}"]`); if (row) row.classList.add('dying');
+    const r = await api.KillProcess(d.key);
+    if (r.err) toast(r.err, 'info'); else toast(`${p.name} fermé · ${fmtSize(r.freed)} libérés`, 'check');
+    MON.procs = await api.GetProcesses() || []; renderProcs(); renderReclaim();
+  },
+  killAll: async () => {
+    const sug = (MON.procs || []).filter(p => p.suggest);
+    if (!sug.length) return;
+    if (!await dialog(`Fermer ${sug.length} programme${sug.length > 1 ? 's' : ''} ?`, sug.map(p => p.name).join(', '), { ok: 'Tout fermer' })) return;
+    $$('.prow2.sug').forEach(r => r.classList.add('dying'));
+    const r = await api.KillSuggested();
+    toast(r.closed ? `${r.closed} programme${r.closed > 1 ? 's' : ''} fermé${r.closed > 1 ? 's' : ''} · ${fmtSize(r.freed)} libérés 🚀` : (r.err || 'Rien à fermer'), 'rocket');
+    MON.procs = await api.GetProcesses() || []; renderProcs(); renderReclaim();
+  },
+  stRefresh: () => loadStartup(true),
+  stToggle: async (d, el) => {
+    const it = MON.startup.find(s => s.id === d.id); if (!it) return;
+    const v = !it.enabled;
+    const err = await api.SetStartupItem(d.id, v);
+    if (err) return toast(err, 'info');
+    it.enabled = v; loadStartup();
+    toast(`${it.name} ${v ? 'réactivé' : 'ne se lancera plus au démarrage'}`, 'power');
+  },
+  clean: async (d, el) => {
+    el.disabled = true; el.textContent = '…';
+    const freed = await api.Clean(d.id);
+    toast(`${fmtSize(freed) === '—' ? '0 o' : fmtSize(freed)} libérés`, 'sparkles');
+    loadCleanup(true);
+  },
+  cleanAll: async el => {
+    let tot = 0;
+    for (const id of ['temp', 'crash', 'recycle']) tot += await api.Clean(id);
+    toast(`Nettoyage terminé : ${fmtSize(tot) === '—' ? '0 o' : fmtSize(tot)} libérés ✨`, 'sparkles');
+    loadCleanup(true);
+  },
+});
+document.addEventListener('input', e => { if (e.target.id === 'pq') { MON.pq = e.target.value; renderProcs(); } });
+document.addEventListener('contextmenu', e => {
+  const r = e.target.closest('[data-pkey]');
+  if (!r) return;
+  e.stopPropagation(); e.preventDefault();
+  const p = (MON.procs || []).find(x => x.key === r.dataset.pkey);
+  if (!p) return;
+  const m = $('#ctx');
+  m.innerHTML = `${p.killable ? `<button data-act="kill" data-key="${esc(p.key)}">${ico('x')}Fermer</button>` : ''}<button data-act="reveal" data-key="${esc(p.key)}">${ico('folder')}Ouvrir l'emplacement</button>`;
+  m.classList.add('on'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px';
+}, true);
+ACTIONS.reveal = d => api.RevealProcess(d.key);
 
 // ------------------------------------------------------------------ events
 function bindEvents() {
@@ -889,7 +1192,7 @@ function bindEvents() {
     setState(st);
     if (keepSettings) S.st.settings = keepSettings;
     if (S.view === 'library') $('#grid').innerHTML = gridHTML();
-    else if (!(S.view === 'hub' && ['appearance', 'system', 'performance'].includes(S.tab))) render();
+    else if (S.view !== 'monitor' && !(S.view === 'hub' && ['appearance', 'system', 'performance'].includes(S.tab))) render();
     renderRail();
   });
   rt.EventsOn('running', running => {
@@ -910,6 +1213,7 @@ function bindEvents() {
   catch (e) { setState({ games: [], sessions: [], sources: [], running: {}, settings: { accent: '#8b5cf6', ambientStrength: 70 }, version: '?' }); }
   bindEvents();
   render();
+  updateTopStats();
   setTimeout(() => $('#splash').classList.add('gone'), MOCK ? 50 : 350);
 })();
 
@@ -918,6 +1222,28 @@ function mockArt(g, kind) {
   if (!g.steamAppId) return 'data:,';
   const f = { cover: 'library_600x900.jpg', hero: 'library_hero.jpg', logo: 'logo.png', blur: 'library_hero.jpg' }[kind];
   return `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${g.steamAppId}/${f}`;
+}
+let mk = { cpu: 22, gpu: 60, t: 62 };
+function mockStats() {
+  const w = (v, a, lo, hi) => Math.max(lo, Math.min(hi, v + (Math.random() - .5) * a));
+  mk = { cpu: w(mk.cpu, 14, 4, 95), gpu: w(mk.gpu, 16, 10, 99), t: w(mk.t, 3, 45, 84) };
+  return { cpu: mk.cpu, cpuFreq: 4.4 + Math.random() * .3, cpuName: 'AMD Ryzen 7 5800X3D 8-Core Processor', threads: 16, ramTotal: 34e9, ramUsed: 19.6e9 + Math.random() * 3e8,
+    gpus: [{ name: 'NVIDIA GeForce RTX 4070', temp: Math.round(mk.t), util: mk.gpu, memUsed: 7.1e9, memTotal: 12.8e9, fan: 46, power: 140 + mk.gpu, clock: 2610 }], gpuUtil: mk.gpu, vramUsed: 7.1e9,
+    temps: [{ label: 'Capteur carte mère', c: 41 + Math.random() }], disks: [{ root: 'C:', label: 'Windows', total: 1e12, free: 2.1e11 }, { root: 'D:', label: 'Jeux', total: 2e12, free: 1.3e11 }],
+    netDown: 1.2e6 * Math.random() * 5, netUp: 2e5 * Math.random(), uptime: 3 * 86400 + 5 * 3600, os: 'Windows 11 Famille 24H2', procs: 287 };
+}
+function mockProcs() {
+  const r = (n, exe, kind, ram, cpu, tip, o = {}) => ({ key: exe, name: n, exe, path: '', pids: Array(o.n || 1).fill(1), ram, cpu: cpu * (0.7 + Math.random() * .6), windowed: !!o.w, kind, tip, killable: !['system', 'self'].includes(kind), suggest: !!o.s });
+  return [
+    r('Overwatch', 'overwatch.exe', 'game', 3.9e9, 31, 'Jeu en cours', { w: 1 }), r('Google Chrome', 'chrome.exe', 'browser', 1.84e9, 4, 'Navigateur — ferme-le si tu n\'en as pas besoin pendant le jeu', { w: 1, n: 23 }),
+    r('Discord', 'discord.exe', 'app', 6.2e8, 1.2, 'Application ouverte', { w: 1, n: 6 }), r('Microsoft Teams', 'teams', 'bloat', 5.4e8, .4, 'Microsoft Teams en arrière-plan — inutile pendant le jeu', { s: 1, n: 4 }),
+    r('Epic Games Launcher', 'epic', 'launcher', 4.1e8, .8, 'Launcher en arrière-plan — il se relance tout seul quand tu lances un de ses jeux', { s: 1, n: 3 }),
+    r('OneDrive', 'onedrive', 'bloat', 2.3e8, .3, 'Synchronisation OneDrive — inutile pendant le jeu', { s: 1 }), r('Steam', 'steam', 'launcher', 3.6e8, .6, 'Launcher de jeux', { n: 7 }),
+    r('Adobe Creative Cloud', 'creative cloud.exe', 'bloat', 3.1e8, .2, 'Adobe Creative Cloud — inutile pendant le jeu', { s: 1, n: 5 }), r('Spotify', 'spotify.exe', 'app', 2.9e8, .7, 'Application ouverte', { w: 1, n: 5 }),
+    r('Widgets Windows', 'widgets', 'bloat', 1.4e8, 0, 'Widgets Windows — inutile pendant le jeu', { s: 1, n: 2 }), r('NVIDIA Container', 'nvcontainer.exe', 'driver', 1.1e8, .2, 'Pilote / utilitaire matériel — mieux vaut le laisser', { n: 3 }),
+    r('Lumen', 'lumen', 'self', 9.6e7, .3, "C'est moi !", { w: 1, n: 5 }), r('Antimalware Service Executable', 'msmpeng.exe', 'system', 2.4e8, 1.1, 'Processus Windows — nécessaire'),
+    r('Explorateur Windows', 'explorer.exe', 'system', 1.6e8, .4, 'Processus Windows — nécessaire', { w: 1 }), r('Razer Synapse', 'razer synapse 3.exe', 'background', 2.0e8, .1, 'Tourne en arrière-plan sans fenêtre', { n: 2 }),
+  ];
 }
 function makeMock() {
   const list = [
@@ -954,6 +1280,9 @@ function makeMock() {
     SetHidden: ok, Rename: ok, AddGame: () => ok(''), RemoveGame: ok, ChooseArt: () => ok(false), ResetArt: ok, OpenGameFolder: () => ok(''), OpenSourceFolder: ok,
     SaveSettings: async s => s, GetPerf: () => ok({ launcherBytes: 96e6, processes: 5, sysTotal: 17e9, sysAvail: 7.4e9, sysLoad: 56, boosted: false }),
     FreeLauncherRAM: () => ok(42e6), BoostRAM: () => ok(812e6), OpenURL: ok, OpenDataFolder: ok, ClearArtCache: ok, ResetStats: ok,
+    GetSysStats: () => ok(mockStats()), GetProcesses: () => ok(mockProcs()), KillProcess: () => ok({ closed: 1, freed: 3e8 }), KillSuggested: () => ok({ closed: 4, freed: 1.6e9 }), RevealProcess: ok,
+    GetStartupItems: () => ok([['Discord', 'Discord', 1], ['Steam', 'Steam', 1], ['Microsoft OneDrive', 'OneDrive', 1], ['Spotify', 'Spotify', 0], ['Microsoft Teams', 'com.squirrel.Teams.Teams', 1], ['Epic Games Launcher', 'EpicGamesLauncher', 1], ['NVIDIA Broadcast', 'NvBroadcast', 0]].map(([name, entry, en], i) => ({ id: 'hkcu|' + entry, name, entry, command: `"C:\\Users\\toi\\AppData\\Local\\${entry}\\${entry}.exe" --processStart --minimized`, path: '', location: i % 3 ? 'Utilisateur' : 'Tous les utilisateurs', enabled: !!en }))),
+    SetStartupItem: () => ok(''), GetCleanup: () => ok([{ id: 'temp', name: 'Fichiers temporaires', desc: 'Fichiers laissés par Windows et les programmes (plus d\'une heure).', size: 3.4e9, count: 18234 }, { id: 'recycle', name: 'Corbeille', desc: 'Vide la corbeille de tous les disques.', size: 1.2e9, count: 41 }, { id: 'crash', name: 'Rapports de plantage', desc: 'Rapports d\'erreurs Windows et fichiers de crash des jeux.', size: 6.1e8, count: 87 }, { id: 'dx', name: 'Cache des shaders', desc: 'À vider seulement si un jeu a des bugs graphiques : il sera reconstruit.', size: 2.2e9, count: 902 }]), Clean: () => ok(1.2e9),
     ListCaptures: () => ok([]), OpenCapture: ok, RevealCapture: ok, OpenCaptureFolder: ok,
   };
 }

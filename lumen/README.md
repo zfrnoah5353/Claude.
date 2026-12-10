@@ -7,6 +7,7 @@ Un seul `.exe` (~12 Mo) qui regroupe tous les jeux du PC : **Steam, Epic Games, 
 - **Statistiques** : aujourd'hui / 7 j / 30 j / total, temps par jeu, récap du mois, habitudes par heure, stockage, dernières sessions. Le temps de jeu est mesuré automatiquement (même lancé depuis Steam/Epic) et le temps Steam est importé.
 - **Captures** : captures Windows, Xbox Game Bar, Steam et NVIDIA au même endroit.
 - **Mode performance** : coupe flou/animations, et pendant une partie réduit Lumen, libère sa RAM, baisse sa priorité, peut activer le plan d'alimentation « Performances élevées » et donner la priorité CPU au jeu.
+- **Moniteur système** : CPU, RAM, GPU et températures en direct (cartes NVIDIA lues directement), disques, réseau ; liste des programmes qui prennent de la RAM avec ceux qui sont inutiles mis en avant et fermables en un clic (« Tout fermer ») ; gestion des programmes au démarrage de Windows ; nettoyage (fichiers temporaires, corbeille, rapports de plantage, cache des shaders).
 - **Apparence / Système** : couleur d'accent, taille des jaquettes, démarrage avec Windows, clé SteamGridDB optionnelle pour les jaquettes hors Steam.
 
 ## Utilisation

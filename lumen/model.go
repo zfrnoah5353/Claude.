@@ -33,24 +33,26 @@ type Session struct {
 }
 
 type Settings struct {
-	PerfMode         bool   `json:"perfMode"`
-	Animations       bool   `json:"animations"`
-	Blur             bool   `json:"blur"`
-	Ambient          bool   `json:"ambient"`
-	AmbientStrength  int    `json:"ambientStrength"`
-	Accent           string `json:"accent"`
-	CardSize         string `json:"cardSize"`
-	MinimizeOnLaunch bool   `json:"minimizeOnLaunch"`
-	TrimOnLaunch     bool   `json:"trimOnLaunch"`
-	CloseOnLaunch    bool   `json:"closeOnLaunch"`
-	BoostPriority    bool   `json:"boostPriority"`
-	HighPowerPlan    bool   `json:"highPowerPlan"`
-	LowerSelf        bool   `json:"lowerSelf"`
-	PollSeconds      int    `json:"pollSeconds"`
-	StartWithWindows bool   `json:"startWithWindows"`
-	StartMinimized   bool   `json:"startMinimized"`
-	SteamGridDBKey   string `json:"steamGridDbKey"`
-	OnlineArt        bool   `json:"onlineArt"`
+	PerfMode          bool   `json:"perfMode"`
+	Animations        bool   `json:"animations"`
+	Blur              bool   `json:"blur"`
+	Ambient           bool   `json:"ambient"`
+	AmbientStrength   int    `json:"ambientStrength"`
+	Accent            string `json:"accent"`
+	CardSize          string `json:"cardSize"`
+	MinimizeOnLaunch  bool   `json:"minimizeOnLaunch"`
+	TrimOnLaunch      bool   `json:"trimOnLaunch"`
+	CloseOnLaunch     bool   `json:"closeOnLaunch"`
+	BoostPriority     bool   `json:"boostPriority"`
+	HighPowerPlan     bool   `json:"highPowerPlan"`
+	LowerSelf         bool   `json:"lowerSelf"`
+	PollSeconds       int    `json:"pollSeconds"`
+	StartWithWindows  bool   `json:"startWithWindows"`
+	StartMinimized    bool   `json:"startMinimized"`
+	SteamGridDBKey    string `json:"steamGridDbKey"`
+	OnlineArt         bool   `json:"onlineArt"`
+	KillBloatOnLaunch bool   `json:"killBloatOnLaunch"`
+	TopbarStats       bool   `json:"topbarStats"`
 }
 
 func defaultSettings() Settings {
