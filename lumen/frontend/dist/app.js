@@ -41,6 +41,8 @@ const P = {
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   video: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/>',
   check: '<path d="m5 12 5 5L20 7"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/>',
+  down: '<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   gamepad: '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".8" fill="currentColor"/><circle cx="17.5" cy="13" r=".8" fill="currentColor"/>',
@@ -196,7 +198,7 @@ function perGame(from, to) {
 function renderChrome() {
   $('.brand-mark').innerHTML = LOGO;
   $('.splash-logo').innerHTML = LOGO;
-  const icons = { monitor: 'activity', home: 'home', library: 'grid', stats: 'chart', captures: 'image', local: 'hdd', performance: 'gear' };
+  const icons = { clips: 'film', monitor: 'activity', home: 'home', library: 'grid', stats: 'chart', captures: 'image', local: 'hdd', performance: 'gear' };
   $$('#nav .nav-btn, .side-bottom .nav-btn').forEach(b => {
     if (b.id === 'perf-btn') { b.innerHTML = ico('bolt'); return; }
     b.innerHTML = ico(icons[b.dataset.tab || b.dataset.view]);
@@ -258,7 +260,7 @@ function goView(view, opts = {}) {
   if (view === 'home') S.heroId = null;
   if (opts.tab) S.tab = opts.tab;
   S.view = view;
-  stopPerfPoll(); stopMon();
+  stopPerfPoll(); stopMon(); stopClips();
   render();
 }
 function render() {
@@ -267,6 +269,7 @@ function render() {
   if (S.view === 'home' || S.view === 'game') html = viewHero();
   else if (S.view === 'library') html = viewLibrary();
   else if (S.view === 'monitor') html = viewMonitor();
+  else if (S.view === 'clips') html = viewClips();
   else html = viewHub();
   v.innerHTML = html;
   updateNav(); renderRail(); renderNowPlaying();
@@ -275,6 +278,7 @@ function render() {
 function afterRender() {
   if (S.view === 'library') { $('#grid').innerHTML = gridHTML(); setAmbient(featured()); }
   if (S.view === 'monitor') { placeTabPill(); startMon(); }
+  if (S.view === 'clips') startClips();
   if (S.view === 'hub') { placeTabPill(); if (S.tab === 'performance') startPerfPoll(); if (S.tab === 'captures') loadCaptures(); }
 }
 
@@ -534,7 +538,7 @@ function sessionsHTML() {
 // ---- captures
 function tabCaptures() {
   return `<div class="panel"><div class="head"><h2>${ico('image', 'width="16" height="16"')}Captures d'écran & clips <small id="capcount"></small></h2>
-    <div style="display:flex;gap:10px"><div class="seg">${[['all', 'Tout'], ['img', 'Images'], ['vid', 'Vidéos']].map(([k, l]) => `<button class="${S.capFilter === k ? 'on' : ''}" data-act="capFilter" data-f="${k}">${l}</button>`).join('')}</div><button class="btn sm" data-act="capRefresh">${ico('refresh')}Actualiser</button></div></div>
+    <div style="display:flex;gap:10px"><div class="seg">${[['all', 'Tout'], ['img', 'Images'], ['vid', 'Vidéos']].map(([k, l]) => `<button class="${S.capFilter === k ? 'on' : ''}" data-act="capFilter" data-f="${k}">${l}</button>`).join('')}</div><button class="btn sm" data-act="capRefresh">${ico('refresh')}Actualiser</button><button class="btn sm acc" data-act="nav" data-view="clips">${ico('film')}Clips légers</button></div></div>
     <div id="capsrc" class="btn-row" style="margin-bottom:14px"></div>
     <div class="caps" id="caps"><div style="color:var(--dim)">Chargement…</div></div></div>`;
 }
@@ -808,6 +812,19 @@ const ACTIONS = {
   resetArt: async d => { await api.ResetArt(d.id); setState(await api.GetState()); render(); },
   capFilter: d => { S.capFilter = d.f; $$('[data-act=capFilter]').forEach(b => b.classList.toggle('on', b.dataset.f === d.f)); renderCaps(); },
   capRefresh: () => loadCaptures(true),
+  clipAll: async () => {
+    const n = await api.CompressAllClips();
+    if (n < 0) toast('ffmpeg introuvable : installe-le avec winget install Gyan.FFmpeg', 'info');
+    else if (n === 0) toast('Tous tes clips sont déjà compressés 👌', 'check');
+    else toast(`${n} clip${n > 1 ? 's' : ''} à compresser`, 'check');
+    clipsTick();
+  },
+  clipCancel: async () => { await api.CancelClips(); toast('Compression arrêtée : les originaux sont intacts', 'check'); clipsTick(); },
+  clipQ: d => { saveSettings({ clipQuality: d.v }); $$('[data-act=clipQ]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); const q = CLQ.find(x => x[0] === d.v); if ($('#cl-qdesc') && q) $('#cl-qdesc').textContent = q[2]; },
+  clipAdd: async () => { const dir = await api.AddClipFolder(); if (dir) { toast('Dossier ajouté', 'check'); clipsTick(); } },
+  clipRm: async d => { await api.RemoveClipFolder(d.p); clipsTick(); },
+  clipOpen: d => api.OpenClipFolder(d.p),
+  clipRetry: async () => { renderClips(await api.RetryFFmpeg()); },
   capFolder: d => api.OpenCaptureFolder(d.l),
   lb: d => openLightbox(+d.i),
   lbMove: d => { const n = capList().length; if (n) openLightbox((S.lbIndex + +d.d + n) % n); },
@@ -1223,6 +1240,81 @@ function bindEvents() {
 })();
 
 
+
+// ------------------------------------------------------------------ clips légers
+const CL = { timer: 0, st: null, cache: {} };
+const CLQ = [['light', 'Léger', 'Le plus petit possible'], ['balanced', 'Équilibré', 'Quasi identique, -85 % environ'], ['beautiful', 'Beau', 'Image au top, un peu plus lourd']];
+function viewClips() {
+  crumbs(`Clips légers<span class="sub">Tes clips prennent moins de place</span>`);
+  CL.cache = {};
+  const s = settings();
+  return `<div class="page" id="clips">
+    <div class="panel clip-hero" id="cl-hero"></div>
+    <div class="panel clip-prog" id="cl-prog" hidden></div>
+    <div class="clip-grid">
+      <div class="panel"><div class="head"><h2>${ico('gear', 'width="16" height="16"')}Réglages</h2></div>
+        ${optRow('clipsAuto', 'sparkles', 'Compresser les nouveaux clips tout seul', 'Dès qu\'un clip est fini (taille stable 30 s). Jamais pendant un jeu : il attend que tu le fermes.')}
+        <div class="opt"><div class="ic">${ico('palette')}</div><div><b>Qualité</b><p id="cl-qdesc">${CLQ.find(q => q[0] === s.clipQuality)?.[2] || ''}</p></div>
+          <div class="seg">${CLQ.map(([k, l]) => `<button class="${s.clipQuality === k ? 'on' : ''}" data-act="clipQ" data-v="${k}">${l}</button>`).join('')}</div></div>
+        ${optRow('clipKeepOriginals', 'layers', 'Garder les originaux', 'Crée une copie « _leger » à côté au lieu de mettre l\'original à la Corbeille.')}
+        <div class="clip-safe">${ico('check')}<span>Chaque clip est vérifié avec ffprobe (même durée, lisible jusqu'au bout) avant que l'original parte à la <b>Corbeille</b>. Rien n'est supprimé définitivement, rien n'est compressé deux fois.</span></div>
+      </div>
+      <div class="panel"><div class="head"><h2>${ico('folder', 'width="16" height="16"')}Dossiers surveillés</h2><button class="btn sm" data-act="clipAdd">${ico('plus')}Ajouter</button></div>
+        <div id="cl-folders"></div></div>
+    </div>
+    <div class="panel"><div class="head"><h2>${ico('clock', 'width="16" height="16"')}Derniers clips</h2></div><div id="cl-recent"></div></div>
+  </div>`;
+}
+function setHTML(id, html) { if (CL.cache[id] === html) return; CL.cache[id] = html; const el = $('#' + id); if (el) el.innerHTML = html; }
+function clipStatus(st) {
+  if (!st.ffmpeg) return ['warn', 'ffmpeg introuvable'];
+  if (st.ffError) return ['warn', 'Encodeur indisponible'];
+  if (st.paused) return ['pause', `En pause : ${st.paused} est lancé`];
+  if (st.current) return ['run', 'Compression en cours'];
+  if (!settings().clipsAuto) return ['off', 'Automatique désactivé'];
+  return ['ok', 'Surveillance active'];
+}
+function renderClips(st) {
+  CL.st = st;
+  const [cls, label] = clipStatus(st);
+  const busy = st.bulkActive || st.current || st.queue > 0;
+  setHTML('cl-hero', `<div class="ch-ic">${ico('film')}</div>
+    <div class="ch-main"><div class="ch-top"><span class="cstat ${cls}"><i></i>${esc(label)}</span>${st.encLabel ? `<span class="pill">${esc(st.encLabel)}</span>` : ''}</div>
+      <div class="ch-num">${fmtSize(st.saved)}<small>gagnés</small></div>
+      <p>${st.count} clip${st.count > 1 ? 's' : ''} compressé${st.count > 1 ? 's' : ''}${st.queue ? ` · ${st.queue} en attente` : ''}</p></div>
+    <div class="ch-act">${!st.ffmpeg || st.ffError
+      ? `<div class="ch-warn">${esc(st.ffError || 'ffmpeg introuvable')}<code>winget install Gyan.FFmpeg</code></div><button class="btn" data-act="clipRetry">${ico('refresh')}Réessayer</button>`
+      : busy ? `<button class="btn danger" data-act="clipCancel">${ico('x')}Arrêter</button>`
+        : `<button class="btn acc big" data-act="clipAll">${ico('down')}Compresser tous les clips existants</button>`}</div>`);
+  const prog = $('#cl-prog');
+  if (prog) {
+    prog.hidden = !(st.bulkActive || st.current);
+    const tot = Math.max(st.bulkTotal, 1), cur = st.current;
+    const pct = st.bulkActive ? Math.min(100, (st.bulkDone + (cur ? cur.pct / 100 : 0)) / tot * 100) : cur ? cur.pct : 0;
+    setHTML('cl-prog', `<div class="cp-row"><b>${st.bulkActive ? `${st.bulkDone} / ${st.bulkTotal} clips` : 'Nouveau clip'}</b><span>${Math.floor(pct)} %</span>${st.bulkActive ? `<span class="cp-gain">${ico('sparkles')}${fmtSize(st.bulkSaved)} gagnés</span>` : ''}</div>
+      <div class="cp-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      ${cur ? `<div class="cp-file">${ico('video')}<span>${esc(cur.name)}</span><em>${Math.floor(cur.pct)} %</em></div>` : st.paused ? `<div class="cp-file">${ico('gamepad')}<span>En pause pendant que tu joues à ${esc(st.paused)}</span></div>` : ''}`);
+  }
+  setHTML('cl-folders', st.folders.map((f, i) => `<div class="cfold ${f.exists ? '' : 'off'}" style="--i:${i}"><div class="ic">${ico('folder')}</div>
+    <div class="pn"><b>${esc(f.label)}</b><span title="${esc(f.path)}">${esc(f.path)}</span></div>
+    <span class="kind" style="--c:${f.exists ? '#34d399' : '#94a3b8'}">${f.exists ? 'Surveillé' : 'Absent'}</span>
+    ${f.exists ? `<button class="icon-btn" data-act="clipOpen" data-p="${esc(f.path)}" data-tip="Ouvrir">${ico('link')}</button>` : '<span></span>'}
+    ${f.extra ? `<button class="icon-btn" data-act="clipRm" data-p="${esc(f.path)}" data-tip="Retirer">${ico('x')}</button>` : '<span></span>'}</div>`).join(''));
+  setHTML('cl-recent', st.recent.length ? st.recent.map((r, i) => {
+    const err = (r.note || '').startsWith('error');
+    const gain = r.before ? Math.round(100 - r.after * 100 / r.before) : 0;
+    const note = err ? esc(r.note.slice(7)) : r.note === 'light' ? 'Déjà léger : gardé tel quel' : r.note === 'kept' ? 'Original gardé' : esc(r.enc || '');
+    return `<div class="crec ${err ? 'err' : ''}" style="--i:${i}"><div class="ic">${ico(err ? 'info' : 'video')}</div>
+      <div class="pn"><b>${esc(r.name)}</b><span>${note}</span></div>
+      <span class="sz">${err || r.note === 'light' ? fmtSize(r.before) : `${fmtSize(r.before)} → <b>${fmtSize(r.after)}</b>`}</span>
+      <span class="gain ${gain > 0 && !err && r.note !== 'light' ? '' : 'none'}">${gain > 0 && !err && r.note !== 'light' ? `-${gain} %` : '—'}</span>
+      <span class="when">${fmtAgo(r.at)}</span></div>`;
+  }).join('') : `<div class="empty" style="padding:40px">${ico('film')}<b>Aucun clip compressé pour l'instant</b><span>Les nouveaux clips seront compressés tout seuls. Pour les anciens : « Compresser tous les clips existants ».</span></div>`);
+}
+async function clipsTick() { if (document.hidden || S.view !== 'clips') return; try { renderClips(await api.GetClips()); } catch (e) { } }
+function startClips() { stopClips(); clipsTick(); CL.timer = setInterval(clipsTick, 1000); }
+function stopClips() { clearInterval(CL.timer); CL.timer = 0; }
+
 // ------------------------------------------------------------------ guided tour (screenshots on a test machine, LUMEN_TOUR only)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function waitImgs(ms = 8000) {
@@ -1273,7 +1365,12 @@ async function runTour() {
   await step('24-couleur-rose-grandes-jaquettes', async () => { await saveSettings({ accent: '#ec4899', cardSize: 'l' }); goView('library'); }, 1500);
   await step('25-petites-jaquettes', async () => { await saveSettings({ accent: '#38bdf8', cardSize: 's' }); goView('library'); }, 1500);
   await saveSettings({ accent: '#8b5cf6', cardSize: 'm' });
-  await step('26-dialogue', () => { dialog('Renommer', 'Nouveau nom affiché pour ce jeu :', { input: 'Baldur\'s Gate 3', ok: 'Renommer' }); }, 800);
+  await step('26-clips-legers', async () => { goView('clips'); await sleep(1500); api.TourLog('clips avant ' + JSON.stringify(await api.GetClips())); await api.CompressAllClips(); await sleep(7000); }, 0);
+  for (let i = 0; i < 300; i++) { const st = await api.GetClips(); if (!st.bulkActive && !st.current && !st.queue) break; await sleep(1000); }
+  await step('27-clips-termine', async () => { await clipsTick(); }, 1500);
+  api.TourLog('clips après ' + JSON.stringify(await api.GetClips()));
+  await step('28-captures-raccourci', () => goView('hub', { tab: 'captures' }), 1500);
+  await step('29-dialogue', () => { dialog('Renommer', 'Nouveau nom affiché pour ce jeu :', { input: 'Baldur\'s Gate 3', ok: 'Renommer' }); }, 800);
   $('#modal').classList.remove('on');
   goView('home');
   api.TourLog('done'); api.TourDone();
@@ -1307,6 +1404,13 @@ function mockProcs() {
     r('Explorateur Windows', 'explorer.exe', 'system', 1.6e8, .4, 'Processus Windows — nécessaire', { w: 1 }), r('Razer Synapse', 'razer synapse 3.exe', 'background', 2.0e8, .1, 'Tourne en arrière-plan sans fenêtre', { n: 2 }),
   ];
 }
+function mockClips() {
+  const t = Math.floor(Date.now() / 1000), V = 'C:\\Users\\toi\\Videos\\';
+  const f = (rel, label, exists = true, extra = false) => ({ path: V + rel, label, exists, extra });
+  const recent = [['VALORANT_12-10-2026_21-14-07.mp4', 248e6, 27e6], ['Apex Legends 2026.12.10 - 20.51.33.02.mp4', 512e6, 61e6], ['Fortnite_clutch.mp4', 23.7e6, 2.7e6], ['Overwatch 2 Replay 2026.12.09.mp4', 331e6, 44e6], ['R.E.P.O._fail.mp4', 88e6, 11e6], ['Clip_discord.mp4', 7.9e6, 7.9e6, 'light']].map(([name, before, after, note], i) => ({ name, before, after, at: t - 600 - i * 5400, enc: 'AV1 · NVIDIA', note: note || '' }));
+  return { ffmpeg: 'C:\\ffmpeg\\bin\\ffmpeg.exe', encoder: 'av1_nvenc', encLabel: 'AV1 · NVIDIA', queue: 21, paused: '', current: { name: 'VALORANT_12-09-2026_23-02-41.mp4', pct: 63 }, bulkActive: true, bulkTotal: 37, bulkDone: 15, bulkSaved: 4.6e9, saved: 18.3e9, count: 142, lastError: '', recent,
+    folders: [f('Overwolf\\Outplayed', 'Outplayed'), f('NVIDIA', 'NVIDIA'), f('Medal', 'Medal'), f('SteelSeries Moments', 'SteelSeries Moments', false), f('Discord Clips', 'Discord'), f('Captures', 'Captures Windows'), { path: 'D:\\Clips', label: 'Clips', exists: true, extra: true }] };
+}
 function makeMock() {
   const list = [
     [2357570, 'Overwatch 2', 'steam', 52e9], [1091500, 'Cyberpunk 2077', 'steam', 70e9], [1551360, 'Forza Horizon 5', 'steam', 110e9],
@@ -1333,7 +1437,7 @@ function makeMock() {
   sessions.sort((a, b) => a.s - b.s);
   for (const s of sessions) { const g = games.find(x => x.id === s.g); g.playtime += s.e - s.s; g.lastPlayed = Math.max(g.lastPlayed, s.e); }
   games[3].playtime += 400 * 3600;
-  const settings = { perfMode: false, animations: true, blur: true, ambient: true, ambientStrength: 70, accent: '#8b5cf6', cardSize: 'm', minimizeOnLaunch: true, trimOnLaunch: true, lowerSelf: true, pollSeconds: 5, onlineArt: true, steamGridDbKey: '' };
+  const settings = { clipsAuto: true, clipQuality: 'balanced', clipKeepOriginals: false, clipFolders: [], perfMode: false, animations: true, blur: true, ambient: true, ambientStrength: 70, accent: '#8b5cf6', cardSize: 'm', minimizeOnLaunch: true, trimOnLaunch: true, lowerSelf: true, pollSeconds: 5, onlineArt: true, steamGridDbKey: '' };
   const state = { games, sessions, settings, running: { [games[0].id]: t - 2520 }, platform: 'mock', version: '1.0.0', dataDir: 'C:\\Users\\toi\\AppData\\Roaming\\Lumen',
     sources: [['steam', 'Steam', 16], ['epic', 'Epic Games', 2], ['riot', 'Riot Games', 2], ['roblox', 'Roblox', 1], ['battlenet', 'Battle.net', 0], ['gog', 'GOG Galaxy', 0], ['ubisoft', 'Ubisoft Connect', 0], ['minecraft', 'Minecraft', 1]].map(([id, name, count]) => ({ id, name, count, found: count > 0, path: '' })) };
   const ok = async v => v;
@@ -1345,6 +1449,7 @@ function makeMock() {
     GetSysStats: () => ok(mockStats()), GetProcesses: () => ok(mockProcs()), KillProcess: () => ok({ closed: 1, freed: 3e8 }), KillSuggested: () => ok({ closed: 4, freed: 1.6e9 }), RevealProcess: ok,
     GetStartupItems: () => ok([['Discord', 'Discord', 1], ['Steam', 'Steam', 1], ['Microsoft OneDrive', 'OneDrive', 1], ['Spotify', 'Spotify', 0], ['Microsoft Teams', 'com.squirrel.Teams.Teams', 1], ['Epic Games Launcher', 'EpicGamesLauncher', 1], ['NVIDIA Broadcast', 'NvBroadcast', 0]].map(([name, entry, en], i) => ({ id: 'hkcu|' + entry, name, entry, command: `"C:\\Users\\toi\\AppData\\Local\\${entry}\\${entry}.exe" --processStart --minimized`, path: '', location: i % 3 ? 'Utilisateur' : 'Tous les utilisateurs', enabled: !!en }))),
     SetStartupItem: () => ok(''), GetCleanup: () => ok([{ id: 'temp', name: 'Fichiers temporaires', desc: 'Fichiers laissés par Windows et les programmes (plus d\'une heure).', size: 3.4e9, count: 18234 }, { id: 'recycle', name: 'Corbeille', desc: 'Vide la corbeille de tous les disques.', size: 1.2e9, count: 41 }, { id: 'crash', name: 'Rapports de plantage', desc: 'Rapports d\'erreurs Windows et fichiers de crash des jeux.', size: 6.1e8, count: 87 }, { id: 'dx', name: 'Cache des shaders', desc: 'À vider seulement si un jeu a des bugs graphiques : il sera reconstruit.', size: 2.2e9, count: 902 }]), Clean: () => ok(1.2e9),
+    GetClips: () => ok(mockClips()), CompressAllClips: () => ok(37), CancelClips: ok, AddClipFolder: () => ok(''), RemoveClipFolder: ok, OpenClipFolder: ok, RetryFFmpeg: () => ok(mockClips()),
     ListCaptures: () => ok([]), OpenCapture: ok, RevealCapture: ok, OpenCaptureFolder: ok,
   };
 }

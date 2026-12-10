@@ -569,7 +569,7 @@ func (a *App) ListCaptures() []Capture {
 				continue
 			}
 			ext := strings.ToLower(filepath.Ext(e.Name()))
-			if !imageExt[ext] && !videoExt[ext] {
+			if (!imageExt[ext] && !videoExt[ext]) || strings.Contains(strings.ToLower(e.Name()), clipTmpTag) {
 				continue
 			}
 			p := filepath.Join(dir, e.Name())

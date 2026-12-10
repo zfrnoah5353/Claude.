@@ -53,6 +53,11 @@ type Settings struct {
 	OnlineArt         bool   `json:"onlineArt"`
 	KillBloatOnLaunch bool   `json:"killBloatOnLaunch"`
 	TopbarStats       bool   `json:"topbarStats"`
+	// Clips légers
+	ClipsAuto         bool     `json:"clipsAuto"`
+	ClipQuality       string   `json:"clipQuality"` // light | balanced | beautiful
+	ClipKeepOriginals bool     `json:"clipKeepOriginals"`
+	ClipFolders       []string `json:"clipFolders"` // extra folders added by the user
 }
 
 func defaultSettings() Settings {
@@ -69,6 +74,8 @@ func defaultSettings() Settings {
 		LowerSelf:        true,
 		PollSeconds:      5,
 		OnlineArt:        true,
+		ClipsAuto:        true,
+		ClipQuality:      "balanced",
 	}
 }
 
@@ -94,6 +101,12 @@ type Data struct {
 	// Active sessions checkpoint, so a crash does not lose play time.
 	Active        map[string]Session `json:"active"`
 	PrevPowerPlan string             `json:"prevPowerPlan,omitempty"`
+	// Clips légers: every processed file (lower-case path), so nothing is compressed twice.
+	ClipsDone     map[string]ClipRecord `json:"clipsDone"`
+	ClipsBaseline int64                 `json:"clipsBaseline"`
+	ClipsSaved    int64                 `json:"clipsSaved"`
+	ClipsCount    int                   `json:"clipsCount"`
+	ClipsRecent   []ClipRecord          `json:"clipsRecent"`
 }
 
 type Store struct {
@@ -145,6 +158,12 @@ func newStore(dir string) *Store {
 	}
 	if d.Settings.Accent == "" {
 		d.Settings.Accent = "#8b5cf6"
+	}
+	if d.ClipsDone == nil {
+		d.ClipsDone = map[string]ClipRecord{}
+	}
+	if d.Settings.ClipQuality == "" {
+		d.Settings.ClipQuality = "balanced"
 	}
 	if d.Settings.CardSize == "" {
 		d.Settings.CardSize = "m"

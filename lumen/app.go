@@ -30,6 +30,7 @@ type App struct {
 	art      *ArtManager
 	trk      *tracker
 	mon      *monitorState
+	clips    *clipManager
 	selfPID  uint32
 
 	mu        sync.RWMutex
@@ -86,6 +87,7 @@ func NewApp() *App {
 	a.art = newArtManager(a)
 	a.trk = newTracker(a)
 	a.mon = newMonitorState()
+	a.clips = newClipManager(a)
 	a.mon.platform = newPlatformMonitor(a.mon)
 	return a
 }
@@ -107,6 +109,7 @@ func (a *App) startup(ctx context.Context) {
 		a.scanOnce.Do(func() { close(a.scanned) })
 		go a.computeSizes()
 		go a.trk.loop(ctx)
+		go a.clips.loop(ctx)
 	}()
 }
 
@@ -494,6 +497,12 @@ func (a *App) SaveSettings(s Settings) Settings {
 			s.AmbientStrength = 70
 		}
 		s.SteamGridDBKey = strings.TrimSpace(s.SteamGridDBKey)
+		if s.ClipQuality != "light" && s.ClipQuality != "beautiful" {
+			s.ClipQuality = "balanced"
+		}
+		if s.ClipFolders == nil {
+			s.ClipFolders = old.ClipFolders
+		}
 		d.Settings = s
 		if s.SteamGridDBKey != old.SteamGridDBKey || s.OnlineArt != old.OnlineArt {
 			d.ArtVersion["*"]++
@@ -511,6 +520,7 @@ func (a *App) SaveSettings(s Settings) Settings {
 	if s.PerfMode != old.PerfMode {
 		a.trk.settingsChanged()
 	}
+	a.clips.poke()
 	return s
 }
 

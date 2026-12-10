@@ -14,7 +14,7 @@ permissions:
 jobs:
   tour:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     # Le nom du dépôt finit par un point, que Windows retire des noms de dossiers :
     # le dossier de travail par défaut est donc inutilisable. On clone ailleurs.
     defaults:
@@ -42,6 +42,39 @@ jobs:
             Start-Process "$env:RUNNER_TEMP\wv2.exe" -ArgumentList '/silent','/install' -Wait
           }
 
+      - name: ffmpeg installe comme winget
+        shell: powershell
+        run: |
+          $dst = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Invoke-WebRequest 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' -OutFile "$env:RUNNER_TEMP\ff.zip"
+          Expand-Archive "$env:RUNNER_TEMP\ff.zip" -DestinationPath $dst
+          $ff = (Get-ChildItem $dst -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName
+          "FF=$ff" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $ff
+
+      - name: Tests Go des clips (vrai ffmpeg sous Windows)
+        shell: cmd
+        working-directory: D:\lumen\lumen
+        continue-on-error: true
+        run: |
+          for %%F in ("%FF%") do set "PATH=%%~dpF;%PATH%"
+          go version
+          go test -run TestClips -v . > "%RUNNER_TEMP%\clips-tests.txt" 2>&1
+          type "%RUNNER_TEMP%\clips-tests.txt"
+
+      - name: Faux clips (Outplayed 1440p60 3 pistes, Medal, Xbox)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $v = [Environment]::GetFolderPath('MyVideos')
+          $d1 = "$v\Overwolf\Outplayed\Apex Legends"; $d2 = "$v\Medal\Valorant"; $d3 = "$v\Captures"
+          New-Item -ItemType Directory -Force $d1, $d2, $d3 | Out-Null
+          & $env:FF -hide_banner -loglevel error -y -f lavfi -i "testsrc2=s=2560x1440:r=60:d=12" -f lavfi -i "sine=f=300:d=12" -f lavfi -i "sine=f=500:d=12" -f lavfi -i "sine=f=700:d=12" -map 0:v -map 1:a -map 2:a -map 3:a -c:v libx264 -preset ultrafast -b:v 30M -c:a aac "$d1\Apex Legends_12-10-2026_21-14-07.mp4"
+          & $env:FF -hide_banner -loglevel error -y -f lavfi -i "testsrc2=s=1920x1080:r=60:d=8" -f lavfi -i "sine=f=440:d=8" -map 0:v -map 1:a -c:v libx264 -preset ultrafast -b:v 25M -c:a aac "$d2\VALORANT_12-10-2026_20-03-11.mp4"
+          & $env:FF -hide_banner -loglevel error -y -f lavfi -i "testsrc2=s=1280x720:r=30:d=6" -f lavfi -i "sine=f=600:d=6" -map 0:v -map 1:a -c:v libx264 -preset ultrafast -b:v 15M -c:a aac "$d3\Clip Xbox.mkv"
+          Get-ChildItem $v -Recurse -File | ForEach-Object { $_.LastWriteTime = (Get-Date).AddHours(-2); "{0}  {1:N1} Mo" -f $_.FullName, ($_.Length/1MB) }
+
       - name: Visite guidee de Lumen
         shell: powershell
         run: |
@@ -51,7 +84,7 @@ jobs:
           $env:LUMEN_TOUR = '1'; $env:LUMEN_TOUR_DIR = $out
           $p = Start-Process (Join-Path $pwd 'release\Lumen.exe') -PassThru
           $t = 0
-          while (-not (Test-Path "$out\done.txt") -and $t -lt 600) {
+          while (-not (Test-Path "$out\done.txt") -and $t -lt 1200) {
             Start-Sleep 5; $t += 5
             if ($p.HasExited) { "Lumen s'est fermee (code $($p.ExitCode))"; break }
           }
@@ -78,6 +111,17 @@ jobs:
           $txt = "Machine virtuelle Windows sans carte graphique, $cores coeurs (tout le rendu se fait au processeur)`n$l1`n$l2"
           $txt; $txt | Out-File -Encoding utf8 "$out\ram.txt"
           Stop-Process -Name notepad -Force -ErrorAction SilentlyContinue
+          # Résultat des clips : fichiers, pistes, Corbeille, tests Go
+          $v = [Environment]::GetFolderPath('MyVideos')
+          $r = @("Fichiers dans Videos apres compression :")
+          Get-ChildItem $v -Recurse -File | ForEach-Object {
+            $info = & (Join-Path (Split-Path $env:FF) 'ffprobe.exe') -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate -show_entries format=duration -of compact=p=0:nk=1 $_.FullName
+            $r += ("  {0}  {1:N1} Mo  |  {2}" -f $_.FullName.Substring($v.Length), ($_.Length/1MB), (($info | Where-Object { $_ }) -join ' / '))
+          }
+          $r += "Corbeille Windows :"
+          (New-Object -ComObject Shell.Application).NameSpace(10).Items() | ForEach-Object { $r += ("  {0}  ({1})" -f $_.Name, $_.Size) }
+          $r | Out-File -Encoding utf8 "$out\clips.txt"; $r
+          Copy-Item "$env:RUNNER_TEMP\clips-tests.txt" "$out\clips-tests.txt" -ErrorAction SilentlyContinue
           Stop-Process -Name Lumen -Force -ErrorAction SilentlyContinue
           Remove-Item "$out\done.txt" -ErrorAction SilentlyContinue
           Get-ChildItem $out | Format-Table Name, Length
