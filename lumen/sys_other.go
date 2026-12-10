@@ -55,3 +55,5 @@ func captureRoots(steam string) []captureRoot {
 	home, _ := os.UserHomeDir()
 	return []captureRoot{{Label: "Images", Dir: filepath.Join(home, "Pictures")}}
 }
+
+func captureScreen() ([]byte, error) { return nil, errors.New("non pris en charge") }

@@ -3,7 +3,10 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"image"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -298,4 +301,55 @@ func knownFolder(name string) (string, error) {
 		id = windows.FOLDERID_Videos
 	}
 	return windows.KnownFolderPath(id, 0)
+}
+
+// ---------------------------------------------------------------- screen capture (tour)
+
+func captureScreen() ([]byte, error) {
+	user32 := windows.NewLazySystemDLL("user32.dll")
+	gdi32 := windows.NewLazySystemDLL("gdi32.dll")
+	getDC, releaseDC := user32.NewProc("GetDC"), user32.NewProc("ReleaseDC")
+	metrics := user32.NewProc("GetSystemMetrics")
+	createDC, createBmp := gdi32.NewProc("CreateCompatibleDC"), gdi32.NewProc("CreateCompatibleBitmap")
+	selectObj, bitBlt, delDC := gdi32.NewProc("SelectObject"), gdi32.NewProc("BitBlt"), gdi32.NewProc("DeleteDC")
+	getDIBits, delObj := gdi32.NewProc("GetDIBits"), gdi32.NewProc("DeleteObject")
+
+	w, _, _ := metrics.Call(0)
+	h, _, _ := metrics.Call(1)
+	if w == 0 || h == 0 {
+		return nil, errors.New("écran introuvable")
+	}
+	screen, _, _ := getDC.Call(0)
+	defer releaseDC.Call(0, screen)
+	mem, _, _ := createDC.Call(screen)
+	defer delDC.Call(mem)
+	bmp, _, _ := createBmp.Call(screen, w, h)
+	defer delObj.Call(bmp)
+	old, _, _ := selectObj.Call(mem, bmp)
+	bitBlt.Call(mem, 0, 0, w, h, screen, 0, 0, 0x00CC0020|0x40000000)
+	selectObj.Call(mem, old)
+	type bih struct {
+		Size          uint32
+		Width, Height int32
+		Planes, Bits  uint16
+		Compression   uint32
+		SizeImage     uint32
+		X, Y          int32
+		Used, Imp     uint32
+		Colors        [4]uint32
+	}
+	bi := bih{Size: 40, Width: int32(w), Height: -int32(h), Planes: 1, Bits: 32}
+	pix := make([]byte, int(w)*int(h)*4)
+	if r, _, _ := getDIBits.Call(screen, bmp, 0, h, uintptr(unsafe.Pointer(&pix[0])), uintptr(unsafe.Pointer(&bi)), 0); r == 0 {
+		return nil, errors.New("GetDIBits a échoué")
+	}
+	img := image.NewRGBA(image.Rect(0, 0, int(w), int(h)))
+	for i := 0; i < len(pix); i += 4 {
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = pix[i+2], pix[i+1], pix[i], 255
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }

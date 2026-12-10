@@ -1215,7 +1215,63 @@ function bindEvents() {
   render();
   updateTopStats();
   setTimeout(() => $('#splash').classList.add('gone'), MOCK ? 50 : 350);
+  if (!MOCK && api.TourMode && await api.TourMode()) runTour();
 })();
+
+
+// ------------------------------------------------------------------ guided tour (screenshots on a test machine, LUMEN_TOUR only)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitImgs(ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const imgs = [...document.querySelectorAll('#view img, #rail img, #ambient img')].filter(i => i.getBoundingClientRect().top < innerHeight);
+    if (imgs.every(i => i.complete)) break;
+    await sleep(250);
+  }
+  await sleep(900);
+}
+async function runTour() {
+  const shot = async (name, wait = 0) => { if (wait) await sleep(wait); await waitImgs(); api.TourLog('shot ' + name); await api.TourShot(name); };
+  const step = async (name, fn, wait) => { try { await fn(); await shot(name, wait); } catch (e) { api.TourLog('ERR ' + name + ': ' + (e && e.stack || e)); } };
+  window.addEventListener('error', e => api.TourLog('JS ' + e.message + ' @' + e.lineno));
+  await sleep(4000);
+  for (let i = 0; i < 40 && !S.games.length; i++) { setState(await api.GetState()); render(); await sleep(500); }
+  api.TourLog('games ' + S.games.length);
+  // warm the art cache: library first, then wait for downloads
+  go('library'); await sleep(12000); go('home'); await sleep(4000);
+  const id = n => (S.games.find(g => g.display === n) || S.games[0] || {}).id;
+  await step('01-accueil', () => go('home'), 1500);
+  await step('02-bibliotheque', () => go('library'), 1500);
+  await step('03-bibliotheque-defilee', () => { $('#view .page').scrollTop = 520; }, 800);
+  await step('04-recherche', () => { const q = $('#q'); q.value = 're'; q.dispatchEvent(new Event('input', { bubbles: true })); }, 800);
+  S.q = '';
+  await step('05-jeu-elden-ring', () => go('game', { id: id('ELDEN RING') }), 1500);
+  await step('06-jeu-hades-2', () => go('game', { id: id('Hades II') }), 1500);
+  await step('07-jeu-cyberpunk', () => go('game', { id: id('Cyberpunk 2077') }), 1500);
+  await step('08-menu-clic-droit', async () => { go('library'); await sleep(1500); const c = $('#grid [data-id]'); const r = c.getBoundingClientRect(); showMenu(c.dataset.id, r.left + r.width * .6, r.top + 60); }, 600);
+  $('#ctx').classList.remove('on'); $('#ctx').style.display = '';
+  await step('09-statistiques', () => go('hub', { tab: 'stats' }), 1500);
+  await step('10-statistiques-bas', () => { $('#view .page').scrollTop = 99999; }, 800);
+  await step('11-captures', () => go('hub', { tab: 'captures' }), 1500);
+  await step('12-jeux-locaux', () => go('hub', { tab: 'local' }), 1500);
+  await step('13-moniteur', async () => { MON.tab = 'overview'; go('monitor'); await sleep(9000); }, 0);
+  await step('14-moniteur-programmes', async () => { switchMonTab('processes'); await sleep(6000); }, 0);
+  await step('15-moniteur-programmes-bas', () => { $('#view .page').scrollTop = 700; }, 800);
+  await step('16-moniteur-demarrage', async () => { switchMonTab('startup'); await sleep(3000); }, 0);
+  await step('17-moniteur-nettoyage', async () => { switchMonTab('cleanup'); await sleep(8000); }, 0);
+  await step('18-performance', async () => { go('hub', { tab: 'performance' }); await sleep(4000); }, 0);
+  await step('19-apparence', () => go('hub', { tab: 'appearance' }), 1200);
+  await step('20-systeme', () => go('hub', { tab: 'system' }), 1200);
+  await step('21-mode-performance', async () => { await saveSettings({ perfMode: true }); go('home'); }, 1500);
+  await step('22-mode-performance-biblio', () => go('library'), 1200);
+  await saveSettings({ perfMode: false });
+  await step('23-couleur-verte', async () => { await saveSettings({ accent: '#22c55e' }); go('game', { id: id('Hollow Knight') }); }, 1500);
+  await step('24-couleur-rose-grandes-jaquettes', async () => { await saveSettings({ accent: '#ec4899', cardSize: 'l' }); go('library'); }, 1500);
+  await step('25-petites-jaquettes', async () => { await saveSettings({ accent: '#38bdf8', cardSize: 's' }); go('library'); }, 1500);
+  await saveSettings({ accent: '#8b5cf6', cardSize: 'm' });
+  await step('26-dialogue', () => { dialog('Renommer', 'Nouveau nom affiché pour ce jeu :', { input: 'Baldur\'s Gate 3', ok: 'Renommer' }); }, 800);
+  api.TourLog('done'); api.TourDone();
+}
 
 // ------------------------------------------------------------------ browser preview (not used in the app)
 function mockArt(g, kind) {

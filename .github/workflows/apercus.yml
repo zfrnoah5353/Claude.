@@ -1,0 +1,70 @@
+# Lance la vraie Lumen.exe sur une machine virtuelle Windows (runner GitHub)
+# et enregistre des captures d'écran dans le dossier apercus/.
+name: Apercus Windows
+
+on:
+  push:
+    branches: [claude/amazing-fermat-wk8rqv]
+    paths: [release/Lumen.exe, .github/workflows/apercus.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tour:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ecran 1920x1080
+        shell: powershell
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: Runtime WebView2
+        shell: powershell
+        run: |
+          $k = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          if (Test-Path $k) { "WebView2 deja present: " + (Get-ItemProperty $k).pv }
+          else {
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile "$env:RUNNER_TEMP\wv2.exe"
+            Start-Process "$env:RUNNER_TEMP\wv2.exe" -ArgumentList '/silent','/install' -Wait
+          }
+
+      - name: Visite guidee de Lumen
+        shell: powershell
+        run: |
+          $out = Join-Path $pwd 'apercus'
+          Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory $out | Out-Null
+          $env:LUMEN_TOUR = '1'; $env:LUMEN_TOUR_DIR = $out
+          $p = Start-Process (Join-Path $pwd 'release\Lumen.exe') -PassThru
+          $t = 0
+          while (-not (Test-Path "$out\done.txt") -and $t -lt 900) {
+            Start-Sleep 5; $t += 5
+            if ($p.HasExited) { "Lumen s'est fermee (code $($p.ExitCode))"; break }
+          }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          if (-not (Get-ChildItem "$out\*.png" -ErrorAction SilentlyContinue)) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$out\secours.png")
+          }
+          Get-Process Lumen -ErrorAction SilentlyContinue | Select-Object Name, Id, @{n='RAM Mo';e={[int]($_.WorkingSet64/1MB)}}
+          Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum | ForEach-Object { "WebView2: {0} processus, {1} Mo" -f $_.Count, [int]($_.Sum/1MB) } | Tee-Object "$out\ram.txt"
+          Stop-Process -Name Lumen -Force -ErrorAction SilentlyContinue
+          Remove-Item "$out\done.txt" -ErrorAction SilentlyContinue
+          Get-ChildItem $out | Format-Table Name, Length
+          Get-Content "$out\tour.log" -ErrorAction SilentlyContinue
+
+      - name: Enregistrer les captures
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apercus
+          git commit -m "Apercus Windows (machine virtuelle) [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

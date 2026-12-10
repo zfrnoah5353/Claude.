@@ -92,6 +92,10 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if tourOn() {
+		a.tourSeed()
+		runtime.WindowMaximise(ctx)
+	}
 	var prev string
 	a.store.Read(func(d *Data) { prev = d.PrevPowerPlan })
 	if prev != "" { // the launcher was closed while a game boosted the power plan
@@ -123,6 +127,7 @@ func (a *App) onSecondInstance(_ interface{}) {
 
 func (a *App) rescan() {
 	r := scanAll()
+	tourApply(&r)
 	var custom []Game
 	var sizes map[string]sizeEntry
 	a.store.Read(func(d *Data) {
