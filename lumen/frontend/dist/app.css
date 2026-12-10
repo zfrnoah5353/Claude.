@@ -595,7 +595,10 @@ html.perf .btn-play::after { display: none; }
 @media (max-width: 1180px) { .prow2 { grid-template-columns: 36px minmax(0, 1fr) 100px 60px 130px 92px; } .prow2 .pc { display: none; } }
 
 /* window in the background: everything holds still */
-html.idle *, html.idle *::before, html.idle *::after { animation-play-state: paused !important; }
+html.idle .amb, html.idle .hero-bg img, html.idle .hero-float, html.idle .btn-play::after, html.idle .btn-play.running::before,
+html.idle .np .dot, html.idle .bubble.live::after, html.idle .bubble.live::before, html.idle .badge.live i, html.idle .live-dot i,
+html.idle .perf-hero.on::before, html.idle .mcard.hot .mval, html.idle .cstat i, html.idle .cp-bar i::after { animation-play-state: paused !important; }
+/* (only the looping animations: entry animations must always finish, or a page opened in the background would stay invisible) */
 
 /* ---------------------------------------------------------------- clips légers */
 #clips > * + * { margin-top: 16px; }
