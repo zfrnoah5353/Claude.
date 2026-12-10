@@ -253,7 +253,7 @@ function setAmbient(g) {
 }
 
 // ------------------------------------------------------------------ navigation
-function go(view, opts = {}) {
+function goView(view, opts = {}) {
   if (view === 'game') { S.prev = S.view === 'game' ? S.prev : S.view; S.heroId = opts.id; }
   if (view === 'home') S.heroId = null;
   if (opts.tab) S.tab = opts.tab;
@@ -706,7 +706,7 @@ async function rescan() {
 }
 async function addGame() {
   const id = await api.AddGame();
-  if (id) { toast('Jeu ajouté', 'check'); setState(await api.GetState()); go('game', { id }); }
+  if (id) { toast('Jeu ajouté', 'check'); setState(await api.GetState()); goView('game', { id }); }
 }
 function showMenu(id, x, y) {
   const g = S.byId.get(id); if (!g) return;
@@ -753,9 +753,9 @@ function toast(msg, icon = 'info') {
 }
 
 const ACTIONS = {
-  nav: d => go(d.view, { tab: d.tab }),
-  open: d => go('game', { id: d.id }),
-  back: () => go(S.prev === 'library' ? 'library' : S.prev === 'hub' ? 'hub' : 'home'),
+  nav: d => goView(d.view, { tab: d.tab }),
+  open: d => goView('game', { id: d.id }),
+  back: () => goView(S.prev === 'library' ? 'library' : S.prev === 'hub' ? 'hub' : 'home'),
   play: d => launch(d.id),
   fav: d => toggleFav(d.id),
   folder: async d => { const e = await api.OpenGameFolder(d.id); if (e) toast(e); },
@@ -791,12 +791,12 @@ const ACTIONS = {
   hide: async d => {
     const g = S.byId.get(d.id); g.hidden = !g.hidden; await api.SetHidden(d.id, g.hidden);
     toast(g.hidden ? `${g.display} masqué` : `${g.display} affiché`, g.hidden ? 'eyeoff' : 'eye');
-    if (S.view === 'game' && g.hidden) go('library'); else render();
+    if (S.view === 'game' && g.hidden) goView('library'); else render();
   },
   remove: async d => {
     const g = S.byId.get(d.id);
     if (!await dialog('Retirer ce jeu ?', `${g.display} sera retiré de Lumen (le jeu n'est pas désinstallé).`, { ok: 'Retirer', danger: true })) return;
-    await api.RemoveGame(d.id); setState(await api.GetState()); go(S.view === 'game' ? 'library' : S.view);
+    await api.RemoveGame(d.id); setState(await api.GetState()); goView(S.view === 'game' ? 'library' : S.view);
   },
   rename: async d => {
     const g = S.byId.get(d.id);
@@ -1064,7 +1064,7 @@ function updateTopStats() {
 }
 
 Object.assign(ACTIONS, {
-  mtab: d => { if (S.view !== 'monitor') { MON.tab = d.tab; go('monitor'); } else switchMonTab(d.tab); },
+  mtab: d => { if (S.view !== 'monitor') { MON.tab = d.tab; goView('monitor'); } else switchMonTab(d.tab); },
   pfilter: d => { MON.pFilter = d.f; $$('[data-act=pfilter]').forEach(b => b.classList.toggle('on', b.dataset.f === d.f)); MON.shown = false; renderProcs(); },
   psort: d => { MON.pSort = d.s; $$('[data-act=psort]').forEach(b => b.classList.toggle('on', b.dataset.s === d.s)); renderProcs(); },
   kill: async d => {
@@ -1151,7 +1151,7 @@ function bindEvents() {
     if ($('#lightbox').classList.contains('on') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return ACTIONS.lbMove({ d: e.key === 'ArrowRight' ? 1 : -1 });
     if ((e.ctrlKey && e.key.toLowerCase() === 'f') || (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName))) {
       e.preventDefault();
-      if (S.view !== 'library') go('library');
+      if (S.view !== 'library') goView('library');
       $('#q').focus();
     }
     if (e.key.length === 1 && !e.ctrlKey && !e.altKey && S.view === 'library' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('#modal').classList.contains('on')) $('#q').focus();
@@ -1238,36 +1238,36 @@ async function runTour() {
   for (let i = 0; i < 40 && !S.games.length; i++) { setState(await api.GetState()); render(); await sleep(500); }
   api.TourLog('games ' + S.games.length);
   // warm the art cache: library first, then wait for downloads
-  go('library'); await sleep(12000); go('home'); await sleep(4000);
+  goView('library'); await sleep(12000); goView('home'); await sleep(4000);
   const id = n => (S.games.find(g => g.display === n) || S.games[0] || {}).id;
-  await step('01-accueil', () => go('home'), 1500);
-  await step('02-bibliotheque', () => go('library'), 1500);
+  await step('01-accueil', () => goView('home'), 1500);
+  await step('02-bibliotheque', () => goView('library'), 1500);
   await step('03-bibliotheque-defilee', () => { $('#view .page').scrollTop = 520; }, 800);
   await step('04-recherche', () => { const q = $('#q'); q.value = 're'; q.dispatchEvent(new Event('input', { bubbles: true })); }, 800);
   S.q = '';
-  await step('05-jeu-elden-ring', () => go('game', { id: id('ELDEN RING') }), 1500);
-  await step('06-jeu-hades-2', () => go('game', { id: id('Hades II') }), 1500);
-  await step('07-jeu-cyberpunk', () => go('game', { id: id('Cyberpunk 2077') }), 1500);
-  await step('08-menu-clic-droit', async () => { go('library'); await sleep(1500); const c = $('#grid [data-id]'); const r = c.getBoundingClientRect(); showMenu(c.dataset.id, r.left + r.width * .6, r.top + 60); }, 600);
+  await step('05-jeu-elden-ring', () => goView('game', { id: id('ELDEN RING') }), 1500);
+  await step('06-jeu-hades-2', () => goView('game', { id: id('Hades II') }), 1500);
+  await step('07-jeu-cyberpunk', () => goView('game', { id: id('Cyberpunk 2077') }), 1500);
+  await step('08-menu-clic-droit', async () => { goView('library'); await sleep(1500); const c = $('#grid [data-id]'); const r = c.getBoundingClientRect(); showMenu(c.dataset.id, r.left + r.width * .6, r.top + 60); }, 600);
   $('#ctx').classList.remove('on'); $('#ctx').style.display = '';
-  await step('09-statistiques', () => go('hub', { tab: 'stats' }), 1500);
+  await step('09-statistiques', () => goView('hub', { tab: 'stats' }), 1500);
   await step('10-statistiques-bas', () => { $('#view .page').scrollTop = 99999; }, 800);
-  await step('11-captures', () => go('hub', { tab: 'captures' }), 1500);
-  await step('12-jeux-locaux', () => go('hub', { tab: 'local' }), 1500);
-  await step('13-moniteur', async () => { MON.tab = 'overview'; go('monitor'); await sleep(9000); }, 0);
+  await step('11-captures', () => goView('hub', { tab: 'captures' }), 1500);
+  await step('12-jeux-locaux', () => goView('hub', { tab: 'local' }), 1500);
+  await step('13-moniteur', async () => { MON.tab = 'overview'; goView('monitor'); await sleep(9000); }, 0);
   await step('14-moniteur-programmes', async () => { switchMonTab('processes'); await sleep(6000); }, 0);
   await step('15-moniteur-programmes-bas', () => { $('#view .page').scrollTop = 700; }, 800);
   await step('16-moniteur-demarrage', async () => { switchMonTab('startup'); await sleep(3000); }, 0);
   await step('17-moniteur-nettoyage', async () => { switchMonTab('cleanup'); await sleep(8000); }, 0);
-  await step('18-performance', async () => { go('hub', { tab: 'performance' }); await sleep(4000); }, 0);
-  await step('19-apparence', () => go('hub', { tab: 'appearance' }), 1200);
-  await step('20-systeme', () => go('hub', { tab: 'system' }), 1200);
-  await step('21-mode-performance', async () => { await saveSettings({ perfMode: true }); go('home'); }, 1500);
-  await step('22-mode-performance-biblio', () => go('library'), 1200);
+  await step('18-performance', async () => { goView('hub', { tab: 'performance' }); await sleep(4000); }, 0);
+  await step('19-apparence', () => goView('hub', { tab: 'appearance' }), 1200);
+  await step('20-systeme', () => goView('hub', { tab: 'system' }), 1200);
+  await step('21-mode-performance', async () => { await saveSettings({ perfMode: true }); goView('home'); }, 1500);
+  await step('22-mode-performance-biblio', () => goView('library'), 1200);
   await saveSettings({ perfMode: false });
-  await step('23-couleur-verte', async () => { await saveSettings({ accent: '#22c55e' }); go('game', { id: id('Hollow Knight') }); }, 1500);
-  await step('24-couleur-rose-grandes-jaquettes', async () => { await saveSettings({ accent: '#ec4899', cardSize: 'l' }); go('library'); }, 1500);
-  await step('25-petites-jaquettes', async () => { await saveSettings({ accent: '#38bdf8', cardSize: 's' }); go('library'); }, 1500);
+  await step('23-couleur-verte', async () => { await saveSettings({ accent: '#22c55e' }); goView('game', { id: id('Hollow Knight') }); }, 1500);
+  await step('24-couleur-rose-grandes-jaquettes', async () => { await saveSettings({ accent: '#ec4899', cardSize: 'l' }); goView('library'); }, 1500);
+  await step('25-petites-jaquettes', async () => { await saveSettings({ accent: '#38bdf8', cardSize: 's' }); goView('library'); }, 1500);
   await saveSettings({ accent: '#8b5cf6', cardSize: 'm' });
   await step('26-dialogue', () => { dialog('Renommer', 'Nouveau nom affiché pour ce jeu :', { input: 'Baldur\'s Gate 3', ok: 'Renommer' }); }, 800);
   api.TourLog('done'); api.TourDone();
