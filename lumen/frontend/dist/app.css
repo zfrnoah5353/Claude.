@@ -593,3 +593,6 @@ html.perf .btn-play::after { display: none; }
 .tstat svg { width: 13px; height: 13px; }
 .tstat .cool b { color: #6ee7b7; } .tstat .warm b { color: #fdba74; } .tstat .hot b { color: #fb7185; }
 @media (max-width: 1180px) { .prow2 { grid-template-columns: 36px minmax(0, 1fr) 100px 60px 130px 92px; } .prow2 .pc { display: none; } }
+
+/* window in the background: everything holds still */
+html.idle *, html.idle *::before, html.idle *::after { animation-play-state: paused !important; }

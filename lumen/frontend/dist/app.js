@@ -1060,7 +1060,7 @@ function updateTopStats() {
     const t = g0 && g0.temp >= 0 ? g0.temp : s.temps && s.temps[0] ? Math.round(s.temps[0].c) : null;
     el.innerHTML = `<button class="tstat" data-act="nav" data-view="monitor"><span>CPU <b>${Math.round(s.cpu)}%</b></span><span>RAM <b>${s.ramTotal ? Math.round(s.ramUsed / s.ramTotal * 100) : 0}%</b></span>${(g0 && g0.util >= 0) || s.gpuUtil >= 0 ? `<span>GPU <b>${Math.round(g0 && g0.util >= 0 ? g0.util : s.gpuUtil)}%</b></span>` : ''}${t != null ? `<span class="${tempClass(t)}">${ico('thermo')}<b>${t}°</b></span>` : ''}</button>`;
   };
-  tick(); topTimer = setInterval(tick, 3000);
+  tick(); topTimer = setInterval(() => { if (!document.hidden) tick(); }, 3000);
 }
 
 Object.assign(ACTIONS, {
@@ -1181,6 +1181,10 @@ function bindEvents() {
     hov = setTimeout(() => setAmbient(S.byId.get(c.dataset.id)), 260);
   });
   window.addEventListener('resize', () => placeTabPill());
+  // Lumen in the background (game running, other window focused): freeze every animation so it costs ~0 % CPU/GPU.
+  const setIdle = () => document.documentElement.classList.toggle('idle', document.hidden || !document.hasFocus());
+  window.addEventListener('blur', setIdle); window.addEventListener('focus', setIdle);
+  document.addEventListener('visibilitychange', setIdle); setIdle();
   // live counters, paused while the window is hidden
   setInterval(() => {
     if (document.hidden) return;

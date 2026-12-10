@@ -62,17 +62,22 @@ jobs:
             [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$out\secours.png")
           }
-          # Mesure au repos (page d'accueil, 30 s après la visite), comme le Gestionnaire des tâches
-          Start-Sleep 30
+          # Mesures comme le Gestionnaire des tâches : 1) Lumen au premier plan, 2) une autre fenêtre devant (comme en jeu)
           $cores = [Environment]::ProcessorCount
-          $c = Get-Counter '\Process(Lumen*)\Working Set - Private', '\Process(msedgewebview2*)\Working Set - Private', '\Process(Lumen*)\% Processor Time', '\Process(msedgewebview2*)\% Processor Time' -SampleInterval 10 -MaxSamples 1
-          $priv = ($c.CounterSamples | ? Path -like '*working set - private' | Measure-Object CookedValue -Sum).Sum
-          $cpu = ($c.CounterSamples | ? Path -like '*processor time' | Measure-Object CookedValue -Sum).Sum / $cores
-          $n = (Get-Process Lumen, msedgewebview2 -ErrorAction SilentlyContinue).Count
-          $ws = (Get-Process Lumen, msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum
-          $txt = "Lumen au repos sur l'accueil : {0} processus, memoire privee {1} Mo (Gestionnaire des taches), working set brut {2} Mo, CPU {3:N1} % (machine sans GPU, $cores coeurs)" -f $n, [int]($priv/1MB), [int]($ws/1MB), $cpu
+          function Mesure($titre) {
+            $c = Get-Counter '\Process(Lumen*)\Working Set - Private', '\Process(msedgewebview2*)\Working Set - Private', '\Process(Lumen*)\% Processor Time', '\Process(msedgewebview2*)\% Processor Time' -SampleInterval 10 -MaxSamples 1
+            $priv = ($c.CounterSamples | ? Path -like '*working set - private' | Measure-Object CookedValue -Sum).Sum
+            $cpu = ($c.CounterSamples | ? Path -like '*processor time' | Measure-Object CookedValue -Sum).Sum / $cores
+            $n = (Get-Process Lumen, msedgewebview2 -ErrorAction SilentlyContinue).Count
+            "{0} : {1} processus, RAM {2} Mo, CPU {3:N1} %" -f $titre, $n, [int]($priv/1MB), $cpu
+          }
+          Start-Sleep 30
+          $l1 = Mesure "Lumen au premier plan (accueil)"
+          Start-Process notepad; Start-Sleep 15
+          $l2 = Mesure "Lumen en arriere-plan (autre fenetre devant)"
+          $txt = "Machine virtuelle Windows sans carte graphique, $cores coeurs (tout le rendu se fait au processeur)`n$l1`n$l2"
           $txt; $txt | Out-File -Encoding utf8 "$out\ram.txt"
-          $c.CounterSamples | Sort-Object CookedValue -Descending | Select-Object InstanceName, @{n='valeur';e={[int]$_.CookedValue}} | Format-Table | Out-String | Out-File -Append -Encoding utf8 "$out\ram.txt"
+          Stop-Process -Name notepad -Force -ErrorAction SilentlyContinue
           Stop-Process -Name Lumen -Force -ErrorAction SilentlyContinue
           Remove-Item "$out\done.txt" -ErrorAction SilentlyContinue
           Get-ChildItem $out | Format-Table Name, Length
