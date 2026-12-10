@@ -6,8 +6,6 @@ import (
 	"sort"
 	"strconv"
 	"time"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // Guided tour used to produce screenshots on a test machine.
@@ -53,11 +51,8 @@ func (a *App) TourDone() {
 	if !a.TourMode() {
 		return
 	}
+	// The app stays open, idle on the home page, so the test machine can measure it.
 	_ = os.WriteFile(filepath.Join(tourDir(), "done.txt"), []byte("ok"), 0o644)
-	go func() {
-		time.Sleep(500 * time.Millisecond)
-		runtime.Quit(a.ctx)
-	}()
 }
 
 func tourOn() bool { return os.Getenv("LUMEN_TOUR") != "" }

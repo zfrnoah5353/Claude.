@@ -1270,6 +1270,8 @@ async function runTour() {
   await step('25-petites-jaquettes', async () => { await saveSettings({ accent: '#38bdf8', cardSize: 's' }); goView('library'); }, 1500);
   await saveSettings({ accent: '#8b5cf6', cardSize: 'm' });
   await step('26-dialogue', () => { dialog('Renommer', 'Nouveau nom affiché pour ce jeu :', { input: 'Baldur\'s Gate 3', ok: 'Renommer' }); }, 800);
+  $('#modal').classList.remove('on');
+  goView('home');
   api.TourLog('done'); api.TourDone();
 }
 

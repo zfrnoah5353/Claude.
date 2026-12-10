@@ -51,7 +51,7 @@ jobs:
           $env:LUMEN_TOUR = '1'; $env:LUMEN_TOUR_DIR = $out
           $p = Start-Process (Join-Path $pwd 'release\Lumen.exe') -PassThru
           $t = 0
-          while (-not (Test-Path "$out\done.txt") -and $t -lt 900) {
+          while (-not (Test-Path "$out\done.txt") -and $t -lt 600) {
             Start-Sleep 5; $t += 5
             if ($p.HasExited) { "Lumen s'est fermee (code $($p.ExitCode))"; break }
           }
@@ -62,8 +62,17 @@ jobs:
             [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$out\secours.png")
           }
-          Get-Process Lumen -ErrorAction SilentlyContinue | Select-Object Name, Id, @{n='RAM Mo';e={[int]($_.WorkingSet64/1MB)}}
-          Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum | ForEach-Object { "WebView2: {0} processus, {1} Mo" -f $_.Count, [int]($_.Sum/1MB) } | Tee-Object "$out\ram.txt"
+          # Mesure au repos (page d'accueil, 30 s après la visite), comme le Gestionnaire des tâches
+          Start-Sleep 30
+          $cores = [Environment]::ProcessorCount
+          $c = Get-Counter '\Process(Lumen*)\Working Set - Private', '\Process(msedgewebview2*)\Working Set - Private', '\Process(Lumen*)\% Processor Time', '\Process(msedgewebview2*)\% Processor Time' -SampleInterval 10 -MaxSamples 1
+          $priv = ($c.CounterSamples | ? Path -like '*working set - private' | Measure-Object CookedValue -Sum).Sum
+          $cpu = ($c.CounterSamples | ? Path -like '*processor time' | Measure-Object CookedValue -Sum).Sum / $cores
+          $n = (Get-Process Lumen, msedgewebview2 -ErrorAction SilentlyContinue).Count
+          $ws = (Get-Process Lumen, msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum
+          $txt = "Lumen au repos sur l'accueil : {0} processus, memoire privee {1} Mo (Gestionnaire des taches), working set brut {2} Mo, CPU {3:N1} % (machine sans GPU, $cores coeurs)" -f $n, [int]($priv/1MB), [int]($ws/1MB), $cpu
+          $txt; $txt | Out-File -Encoding utf8 "$out\ram.txt"
+          $c.CounterSamples | Sort-Object CookedValue -Descending | Select-Object InstanceName, @{n='valeur';e={[int]$_.CookedValue}} | Format-Table | Out-String | Out-File -Append -Encoding utf8 "$out\ram.txt"
           Stop-Process -Name Lumen -Force -ErrorAction SilentlyContinue
           Remove-Item "$out\done.txt" -ErrorAction SilentlyContinue
           Get-ChildItem $out | Format-Table Name, Length
