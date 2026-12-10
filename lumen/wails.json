@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Lumen",
+  "outputfilename": "Lumen",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dir": "frontend",
+  "assetdir": "frontend/dist",
+  "author": {
+    "name": "Lumen"
+  },
+  "info": {
+    "companyName": "Lumen",
+    "productName": "Lumen Launcher",
+    "productVersion": "1.0.0",
+    "copyright": "Lumen",
+    "comments": "Launcher de jeux léger"
+  }
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="ambient"><div class="amb"></div><div class="amb"></div><div class="amb-shade"></div></div>
+
+<div id="splash"><div class="splash-logo"></div></div>
+
+<div id="shell">
+  <aside id="sidebar">
+    <div class="brand" style="--wails-draggable:drag"><div class="brand-mark"></div></div>
+    <nav id="nav">
+      <div class="nav-pill"></div>
+      <button class="nav-btn" data-act="nav" data-view="home" data-tip="Accueil"></button>
+      <button class="nav-btn" data-act="nav" data-view="library" data-tip="Bibliothèque"></button>
+      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="stats" data-tip="Statistiques"></button>
+      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="captures" data-tip="Captures"></button>
+      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="local" data-tip="Jeux locaux"></button>
+    </nav>
+    <div class="side-bottom">
+      <button id="perf-btn" class="nav-btn perf-btn" data-act="togglePerf" data-tip="Mode performance"></button>
+      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="performance" data-tip="Réglages"></button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header id="topbar" style="--wails-draggable:drag">
+      <div id="crumbs"></div>
+      <div class="grow"></div>
+      <div id="now-playing"></div>
+      <div class="winctl" style="--wails-draggable:no-drag">
+        <button data-act="winMin" title="Réduire"></button>
+        <button data-act="winMax" title="Agrandir"></button>
+        <button data-act="winClose" class="close" title="Fermer"></button>
+      </div>
+    </header>
+    <section id="view"></section>
+  </main>
+
+  <aside id="rail">
+    <div class="rail-label">Récents</div>
+    <div id="rail-list"></div>
+    <button class="rail-add" data-act="addGame" data-tip="Ajouter un jeu"></button>
+  </aside>
+</div>
+
+<div id="tip"></div>
+<div id="ctx"></div>
+<div id="modal"></div>
+<div id="lightbox"></div>
+<div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
