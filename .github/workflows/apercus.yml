@@ -15,8 +15,17 @@ jobs:
   tour:
     runs-on: windows-latest
     timeout-minutes: 25
+    # Le nom du dépôt finit par un point, que Windows retire des noms de dossiers :
+    # le dossier de travail par défaut est donc inutilisable. On clone ailleurs.
+    defaults:
+      run:
+        working-directory: D:\lumen
     steps:
-      - uses: actions/checkout@v4
+      - name: Clonage
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          git clone --depth 1 -b "$GITHUB_REF_NAME" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /d/lumen
 
       - name: Ecran 1920x1080
         shell: powershell
@@ -67,4 +76,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apercus
           git commit -m "Apercus Windows (machine virtuelle) [skip ci]" || exit 0
-          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase --depth 1 origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
