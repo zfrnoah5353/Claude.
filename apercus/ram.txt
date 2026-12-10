@@ -1,3 +1,3 @@
 ﻿Machine virtuelle Windows sans carte graphique, 4 coeurs (tout le rendu se fait au processeur)
-Lumen au premier plan (accueil) : 7 processus, RAM 130 Mo, CPU 0.0 %
-Lumen en arriere-plan (autre fenetre devant) : 7 processus, RAM 128 Mo, CPU 0.0 %
+Lumen au premier plan (accueil) : 7 processus, RAM 127 Mo, CPU 0.6 %
+Lumen en arriere-plan (autre fenetre devant) : 7 processus, RAM 122 Mo, CPU 0.7 %
