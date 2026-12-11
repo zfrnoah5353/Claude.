@@ -202,7 +202,7 @@ func (t *tracker) tick() {
 	if procs == nil {
 		return
 	}
-	ms := buildMatchers(t.app.gamesSnapshot())
+	ms := buildMatchers(t.app.trackedGames())
 	t.mu.Lock()
 	if t.stopped {
 		t.mu.Unlock()

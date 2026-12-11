@@ -64,6 +64,7 @@ const P = {
   gog: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9.5a1.5 1.5 0 1 0 0 3h1v-3M16 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M8 15h1.5"/>',
   ubisoft: '<circle cx="12" cy="12" r="9"/><path d="M8 12a4 4 0 1 1 4 4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   minecraft: '<path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
+  apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
   custom: '<path d="M4 4h16v16H4Z"/><path d="M4 9h16"/><circle cx="7" cy="6.5" r=".6" fill="currentColor"/>',
 };
 const ico = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${P[n] || P.gamepad}</svg>`;
@@ -71,7 +72,7 @@ const LOGO = `<svg viewBox="0 0 64 64"><defs><linearGradient id="lg1" x1="0" y1=
 
 const SOURCES = {
   steam: 'Steam', epic: 'Epic Games', riot: 'Riot', battlenet: 'Battle.net', roblox: 'Roblox',
-  gog: 'GOG', ubisoft: 'Ubisoft', minecraft: 'Minecraft', custom: 'Ajoutés',
+  gog: 'GOG', ubisoft: 'Ubisoft', minecraft: 'Minecraft', custom: 'Ajoutés', apps: 'Applis',
 };
 const ACCENTS = ['#8b5cf6', '#6366f1', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#ec4899'];
 const PALETTE = [null, '#22d3ee', '#f472b6', '#facc15', '#34d399', '#fb923c', '#64748b'];
@@ -175,13 +176,13 @@ function setState(st) {
 }
 const visibleGames = () => S.games.filter(g => !g.hidden);
 function recentGames(n = 12) {
-  return visibleGames().filter(g => g.lastPlayed || S.running[g.id])
+  return visibleGames().filter(g => !g.app && (g.lastPlayed || S.running[g.id]))
     .sort((a, b) => (S.running[b.id] ? 1e12 : b.lastPlayed) - (S.running[a.id] ? 1e12 : a.lastPlayed)).slice(0, n);
 }
 function featured() {
   const r = recentGames(1)[0];
   if (r) return r;
-  const v = visibleGames();
+  const v = visibleGames().filter(g => !g.app);
   return v.find(g => g.favorite) || v.sort((a, b) => b.playtime - a.playtime)[0];
 }
 function allSessions() {
@@ -235,7 +236,7 @@ function updateNav() {
 // Dock: recent games as round icons in the top bar, magnified under the cursor.
 function renderDock() {
   const list = recentGames(9);
-  const pool = list.length >= 3 ? list : visibleGames().slice(0, 9);
+  const pool = list.length >= 3 ? list : visibleGames().filter(g => !g.app).slice(0, 9);
   const sel = S.view === 'home' || S.view === 'game' ? heroGame()?.id : null;
   $('#dock').innerHTML = `<button class="dk-search" data-act="spot" data-tip="Rechercher  (Ctrl+K)">${ico('search')}<span>Rechercher</span><kbd>Ctrl K</kbd></button><span class="dk-sep"></span>` +
     pool.map(g => `<button class="dk ${S.running[g.id] ? 'live' : ''} ${g.id === sel ? 'sel' : ''}" data-act="open" data-id="${esc(g.id)}" data-tip="${esc(g.display)}">${coverHTML(g)}</button>`).join('');
@@ -366,6 +367,11 @@ function viewHero() {
 }
 function heroContentHTML(g) {
   const live = S.running[g.id];
+  if (g.app) return `<div class="title-slot"><img class="hero-logo" src="${art(g, 'logo')}" alt="" onload="this.classList.add('ok')" onerror="logoFail(this)" data-title="${esc(g.display)}"></div>
+    <div class="meta"><span class="m">${ico('apps')}Appli · launcher</span>${g.lastPlayed ? `<span class="dotsep"></span><span class="m">${ico('cal')}Ouvert ${fmtAgo(g.lastPlayed).toLowerCase()}</span>` : ''}</div>
+    <div class="actions">${playBtnHTML(g)}
+      <button class="btn-text ${g.favorite ? 'fav' : ''}" data-act="fav" data-id="${esc(g.id)}">${ico('star')}<span>${g.favorite ? 'Dans tes favoris' : 'Ajouter aux favoris'}</span></button>
+      <button class="btn-round" data-act="menu" data-id="${esc(g.id)}" data-tip="Plus d'options">${ico('more')}</button></div>`;
   const meta = [
     live ? `<span class="m live"><i></i>En cours · <b data-since="${live}">${fmtDur(now() - live)}</b></span>` : '',
     `<span class="m">${ico('clock')}${g.playtime ? fmtDur(g.playtime) : 'Jamais joué'}</span>`,
@@ -383,7 +389,7 @@ function heroContentHTML(g) {
 }
 function playBtnHTML(g) {
   const live = S.running[g.id], loading = S.launching === g.id && !live;
-  return `<button class="btn-play ${live ? 'running' : ''} ${loading ? 'loading' : ''}" data-act="play" data-id="${esc(g.id)}">${ico(loading ? 'refresh' : 'play')}<span>${live ? 'En cours' : loading ? 'Lancement…' : 'Jouer'}</span></button>`;
+  return `<button class="btn-play ${live ? 'running' : ''} ${loading ? 'loading' : ''}" data-act="play" data-id="${esc(g.id)}">${ico(loading ? 'refresh' : 'play')}<span>${live ? 'En cours' : loading ? 'Lancement…' : g.app ? 'Ouvrir' : 'Jouer'}</span></button>`;
 }
 window.logoFail = img => { const t = document.createElement('div'); t.className = 'hero-title'; t.textContent = img.dataset.title; img.replaceWith(t); };
 function greeting() {
@@ -434,6 +440,17 @@ function swapHero() {
 
 // ---- details below the hero
 function detailsHTML(g) {
+  if (g.app) return `<div class="dt-head"><div><h1>${esc(g.display)}</h1><div class="tags"><span class="tag">${ico('apps')}Appli · launcher</span></div></div>
+      <div class="btn-row">${playBtnHTML(g).replace('btn-play', 'btn-play sm')}</div></div>
+    <div class="glass-card about"><div class="k">À propos</div><p>Lumen ouvre cette appli pour toi. Les applis ne comptent pas de temps de jeu et ne déclenchent pas le mode jeu. C'est un jeu en fait ? Clic droit → « Classer comme jeu ».</p></div>
+    <div class="dt-sec"><h3>${ico('image')}Images</h3></div>
+    <div class="btn-row opts-row">
+      <button class="btn glass" data-act="art" data-id="${esc(g.id)}" data-k="cover">${ico('image')}Changer la jaquette</button>
+      <button class="btn glass" data-act="art" data-id="${esc(g.id)}" data-k="hero">${ico('upload')}Changer le fond d'écran</button>
+      <button class="btn glass" data-act="rename" data-id="${esc(g.id)}">${ico('edit')}Renommer</button>
+      ${g.customArt ? `<button class="btn glass" data-act="resetArt" data-id="${esc(g.id)}">${ico('refresh')}Images d'origine</button>` : ''}
+      ${g.custom ? `<button class="btn glass danger" data-act="remove" data-id="${esc(g.id)}">${ico('trash')}Retirer de Lumen</button>` : `<button class="btn glass" data-act="hide" data-id="${esc(g.id)}">${ico('eyeoff')}Masquer</button>`}
+    </div>`;
   const t = now(), sess = gameSessions(g.id);
   const d14 = playedBetween(t - 14 * 86400, t, sess);
   const last = sess.reduce((a, s) => Math.max(a, s.e), 0) || g.lastPlayed;
@@ -469,6 +486,7 @@ function detailsHTML(g) {
     </div>`;
 }
 async function loadDetails(g) {
+  if (g.app) return;
   let d = S.details[g.id];
   if (!d) { try { d = await api.GetDetails(g.id); } catch (e) { d = {}; } S.details[g.id] = d; }
   if (heroGame()?.id !== g.id || !$('#details')) return;
@@ -490,12 +508,12 @@ async function loadDetails(g) {
 // ------------------------------------------------------------------ library
 function viewLibrary() {
   crumbs('');
-  const vis = visibleGames();
+  const all = visibleGames(), vis = all.filter(g => !g.app), apps = all.length - vis.length;
   const counts = {};
   vis.forEach(g => counts[g.source] = (counts[g.source] || 0) + 1);
-  const favs = vis.filter(g => g.favorite).length;
-  const chips = [['all', 'Tous', vis.length], ['fav', 'Favoris', favs], ['recent', 'Récents', recentGames(99).length],
-    ...Object.keys(SOURCES).filter(k => counts[k]).map(k => [k, SOURCES[k], counts[k]])];
+  const favs = all.filter(g => g.favorite).length;
+  const chips = [['all', 'Jeux', vis.length], ...(apps ? [['apps', 'Applis & launchers', apps]] : []), ['fav', 'Favoris', favs], ['recent', 'Récents', recentGames(99).length],
+    ...Object.keys(SOURCES).filter(k => counts[k] && k !== 'apps').map(k => [k, SOURCES[k], counts[k]])];
   return `<div class="page libpage" id="libpage">
     <div class="lib-head">
       <div class="lh-row">
@@ -518,7 +536,9 @@ function filteredGames() {
   const f = S.filter;
   if (f === 'fav') list = list.filter(g => g.favorite);
   else if (f === 'recent') list = recentGames(99);
-  else if (f !== 'all') list = list.filter(g => g.source === f);
+  else if (f === 'apps') list = list.filter(g => g.app);
+  else if (f === 'all') list = list.filter(g => !g.app);
+  else list = list.filter(g => g.source === f && !g.app);
   if (S.q) { const q = S.q.toLowerCase(); list = list.filter(g => g.display.toLowerCase().includes(q)); }
   const by = {
     recent: (a, b) => (b.lastPlayed - a.lastPlayed) || a.display.localeCompare(b.display),
@@ -543,7 +563,7 @@ function gridHTML() {
       <div class="badges">${live ? '<span class="badge live"><i></i>EN COURS</span>' : '<span></span>'}${g.favorite ? `<span class="badge star">${ico('star')}</span>` : ''}</div>
       <button class="card-play" data-act="play" data-id="${esc(g.id)}">${ico('play')}</button></div>
       <div class="card-title">${esc(g.display)}</div>
-      <div class="card-sub">${SOURCES[g.source] || ''}${g.playtime ? ' · ' + fmtDur(g.playtime) : ''}</div>
+      <div class="card-sub">${g.app ? 'Appli' : SOURCES[g.source] || ''}${g.playtime ? ' · ' + fmtDur(g.playtime) : ''}</div>
     </div>`;
   }).join('');
 }
@@ -554,11 +574,11 @@ function listHTML() {
     const live = S.running[g.id];
     return `<div class="lrow ${live ? 'live' : ''}" style="--i:${Math.min(i, 24)}" data-act="open" data-id="${esc(g.id)}" data-ctx="${esc(g.id)}">
       <div class="lic">${coverHTML(g)}</div>
-      <div class="lname"><b>${esc(g.display)}</b><span class="lsrc">${(SOURCES[g.source] || g.source).toUpperCase()}</span>${live ? '<span class="lsrc live">EN COURS</span>' : ''}</div>
+      <div class="lname"><b>${esc(g.display)}</b><span class="lsrc">${(g.app ? 'APPLI' : SOURCES[g.source] || g.source).toUpperCase()}</span>${live ? '<span class="lsrc live">EN COURS</span>' : ''}</div>
       <span class="lnum">${g.size ? fmtSize(g.size) : '—'}</span>
       <span class="lnum">${g.playtime ? fmtDur(g.playtime) : '—'}</span>
       <span class="lfav ${g.favorite ? 'on' : ''}" data-act="fav" data-id="${esc(g.id)}">${ico('star')}</span>
-      <button class="lplay" data-act="play" data-id="${esc(g.id)}">${ico('play')}Jouer</button>
+      <button class="lplay" data-act="play" data-id="${esc(g.id)}">${ico('play')}${g.app ? 'Ouvrir' : 'Jouer'}</button>
     </div>`;
   }).join('');
 }
@@ -961,7 +981,7 @@ async function launch(id) {
   if (S.running[id]) return toast(`${g.display} est déjà en cours`, 'play');
   S.launching = id;
   refreshPlayButtons();
-  showLaunch(g);
+  if (!g.app) showLaunch(g); else toast(`Ouverture de ${g.display}…`, 'apps');
   const err = await api.Launch(id);
   setTimeout(() => { if (S.launching === id) { S.launching = null; refreshPlayButtons(); } }, err ? 0 : 6000);
   if (err) { hideLaunch(); toast(err, 'info'); }
@@ -1021,7 +1041,8 @@ function showMenu(id, x, y) {
     <button data-act="art" data-id="${esc(id)}" data-k="cover">${ico('image')}Changer la jaquette</button>
     <button data-act="art" data-id="${esc(id)}" data-k="hero">${ico('monitor')}Changer le fond d'écran</button>
     ${g.customArt ? `<button data-act="resetArt" data-id="${esc(id)}">${ico('refresh')}Images d'origine</button>` : ''}
-    <button data-act="rename" data-id="${esc(id)}">${ico('edit')}Renommer</button><hr>
+    <button data-act="rename" data-id="${esc(id)}">${ico('edit')}Renommer</button>
+    <button data-act="kind" data-id="${esc(id)}">${ico(g.app ? 'gamepad' : 'apps')}${g.app ? 'Classer comme jeu' : 'Classer comme appli'}</button><hr>
     ${g.custom ? `<button data-act="remove" data-id="${esc(id)}">${ico('trash')}Retirer de Lumen</button>` : `<button data-act="hide" data-id="${esc(id)}">${ico('eyeoff')}${g.hidden ? 'Afficher' : 'Masquer'}</button>`}`;
   m.classList.add('on');
   const r = m.getBoundingClientRect();
@@ -1078,7 +1099,7 @@ function renderSpot() {
   SP.i = Math.min(SP.i, Math.max(0, SP.list.length - 1));
   let k = 0;
   $('#spl').innerHTML = (games.length ? `<div class="sp-h">${q ? 'Jeux' : 'Récents'}</div>` : '') +
-    games.map(g => `<div class="sp-it ${k === SP.i ? 'on' : ''}" data-k="${k++}">${coverHTML(g)}<div><b>${esc(g.display)}</b><span>${SOURCES[g.source] || ''}${g.playtime ? ' · ' + fmtDur(g.playtime) : ''}</span></div>${S.running[g.id] ? '<em class="live">En cours</em>' : '<em>Jouer ↵</em>'}</div>`).join('') +
+    games.map(g => `<div class="sp-it ${k === SP.i ? 'on' : ''}" data-k="${k++}">${coverHTML(g)}<div><b>${esc(g.display)}</b><span>${g.app ? 'Appli' : SOURCES[g.source] || ''}${g.playtime ? ' · ' + fmtDur(g.playtime) : ''}</span></div>${S.running[g.id] ? '<em class="live">En cours</em>' : g.app ? '<em>Ouvrir ↵</em>' : '<em>Jouer ↵</em>'}</div>`).join('') +
     (cmds.length ? `<div class="sp-h">Actions</div>` : '') +
     cmds.map(c => `<div class="sp-it cmd ${k === SP.i ? 'on' : ''}" data-k="${k++}"><span class="sp-ic">${ico(c[1])}</span><div><b>${esc(c[0])}</b></div><em>↵</em></div>`).join('') ||
     `<div class="sp-none">Rien trouvé pour « ${esc(SP.q)} »</div>`;
@@ -1189,6 +1210,7 @@ const ACTIONS = {
     if (!await dialog('Réinitialiser les statistiques ?', 'Toutes les sessions enregistrées par Lumen seront effacées.', { ok: 'Tout effacer', danger: true })) return;
     await api.ResetStats(); setState(await api.GetState()); toast('Statistiques réinitialisées', 'trash');
   },
+  kind: async d => { const g = S.byId.get(d.id); if (!g) return; await api.SetKind(d.id, !g.app); setState(await api.GetState()); toast(g.app ? `${g.display} est maintenant un jeu` : `${g.display} est maintenant une appli`, g.app ? 'gamepad' : 'apps'); render(); },
   gameModeNow: async () => { if (!Object.keys(S.running).length) return toast('Aucun jeu en cours', 'gamepad'); if (!await api.EnterGameMode()) toast('Impossible de passer en mode jeu', 'info'); },
   winMin: () => rt.WindowMinimise(),
   winMax: () => rt.WindowToggleMaximise(),
@@ -1815,9 +1837,10 @@ function makeMock() {
     [1145350, 'Hades II', 'steam', 10e9], [367520, 'Hollow Knight', 'steam', 9e9], [730, 'Counter-Strike 2', 'steam', 33e9],
     [381210, 'Dead by Daylight', 'steam', 50e9], [0, 'Fortnite', 'epic', 90e9], [0, 'VALORANT', 'riot', 45e9],
     [0, 'League of Legends', 'riot', 25e9], [0, 'Roblox', 'roblox', 0], [0, 'Minecraft', 'minecraft', 0], [252950, 'Rocket League', 'epic', 25e9],
+    [0, 'Steam', 'apps', 0], [0, 'Epic Games Launcher', 'apps', 0], [0, 'CurseForge', 'apps', 0], [0, 'Discord', 'apps', 0], [0, 'ColorTweaks', 'apps', 0],
   ];
   const t = Math.floor(Date.now() / 1000);
-  const games = list.map(([id, name, source, size], i) => ({ id: source + ':' + (id || name), name, display: name, source, size, steamAppId: id, playtime: 0, lastPlayed: 0, favorite: i % 5 === 0, hidden: false, artV: 0 }));
+  const games = list.map(([id, name, source, size], i) => ({ id: source + ':' + (id || name), name, display: name, source, size, steamAppId: id, playtime: 0, lastPlayed: 0, favorite: i % 5 === 0 && source !== 'apps', hidden: false, artV: 0, app: source === 'apps' }));
   const sessions = [];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let d = 70; d >= 0; d--) {
@@ -1847,6 +1870,6 @@ function makeMock() {
     GetClips: () => ok(mockClips()), CompressAllClips: () => ok(37), CancelClips: ok, AddClipFolder: () => ok(''), RemoveClipFolder: ok, OpenClipFolder: ok, RetryFFmpeg: () => ok(mockClips()),
     ListCaptures: () => ok(mockCaps()),
     GetDetails: async id => { const g = games.find(x => x.id === id); const a = g && g.steamAppId; await new Promise(r => setTimeout(r, 300)); return a ? { appId: a, about: 'Un jeu génial que tu adores. La vraie description vient de la page Steam du jeu, en français, et elle est gardée en cache.', developers: ['Studio Exemple'], publishers: ['Éditeur Exemple'], release: '12 juin 2025', genres: ['Action', 'Aventure', 'Indé'], shots: [1245620, 1091500, 1086940, 367520, 1145350, 3527290, 648800, 730].map(x => ({ thumb: `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${x}/header.jpg`, full: `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${x}/library_hero.jpg` })) } : {}; },
-    SetWallpaper: () => ok(true), ResetWallpaper: ok, EnterGameMode: () => ok(false), OpenCapture: ok, RevealCapture: ok, OpenCaptureFolder: ok,
+    SetKind: async (id, app) => { const g = games.find(x => x.id === id); g.app = app; }, SetWallpaper: () => ok(true), ResetWallpaper: ok, EnterGameMode: () => ok(false), OpenCapture: ok, RevealCapture: ok, OpenCaptureFolder: ok,
   };
 }

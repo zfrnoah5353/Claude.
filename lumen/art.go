@@ -162,7 +162,23 @@ func (m *ArtManager) ClearMisses() {
 // ---------------------------------------------------------------- sources
 
 func (m *ArtManager) fetch(g Game, kind string) image.Image {
+	img := m.fetchStore(g, kind)
+	if img == nil { // no store image: draw one from the app's own icon
+		img = iconArtFor(g, kind)
+	}
+	return img
+}
+
+func (m *ArtManager) fetchStore(g Game, kind string) image.Image {
 	s := m.app.store.Settings()
+	if u := g.ArtURLs[kind]; u != "" && s.OnlineArt { // e.g. Epic Games store images
+		if img := m.download(u, nil); img != nil {
+			return img
+		}
+	}
+	if g.Source == "apps" && g.SteamAppID == 0 { // launchers and tools: never borrow a game's art by name
+		return nil
+	}
 	appid := g.SteamAppID
 	if appid == 0 && s.OnlineArt {
 		appid = m.lookupSteam(g.Name)

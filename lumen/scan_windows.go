@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -63,6 +64,7 @@ func scanAll() scanResult {
 	add(scanGOG())
 	add(scanUbisoft())
 	add(scanMinecraft())
+	add(scanApps(r.Games))
 	return r
 }
 
@@ -216,6 +218,7 @@ func scanEpic() ([]Game, SourceInfo) {
 		return nil, info
 	}
 	info.Found, info.Path = true, dir
+	images := epicCatalogImages(filepath.Join(filepath.Dir(dir), "Catalog", "catcache.bin"))
 	files, _ := filepath.Glob(filepath.Join(dir, "*.item"))
 	var games []Game
 	seen := map[string]bool{}
@@ -243,12 +246,66 @@ func scanEpic() ([]Game, SourceInfo) {
 		seen[m.AppName] = true
 		uri := fmt.Sprintf("com.epicgames.launcher://apps/%s%%3A%s%%3A%s?action=launch&silent=true",
 			m.CatalogNamespace, m.CatalogItemId, m.AppName)
-		games = append(games, Game{
+		g := Game{
 			ID: "epic:" + m.AppName, Name: m.DisplayName, Source: "epic",
 			InstallDir: filepath.Clean(m.InstallLocation), URI: uri, Size: m.InstallSize,
-		})
+			ArtURLs: images[m.CatalogItemId],
+		}
+		if m.LaunchExecutable != "" {
+			g.Icon = filepath.Join(m.InstallLocation, filepath.FromSlash(m.LaunchExecutable))
+		}
+		games = append(games, g)
 	}
 	return games, info
+}
+
+// epicCatalogImages reads the launcher's catalog cache (base64 JSON): catalog item id -> store images.
+func epicCatalogImages(path string) map[string]map[string]string {
+	out := map[string]map[string]string{}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return out
+	}
+	b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil {
+		return out
+	}
+	var items []struct {
+		ID        string `json:"id"`
+		KeyImages []struct {
+			Type string `json:"type"`
+			URL  string `json:"url"`
+		} `json:"keyImages"`
+	}
+	if json.Unmarshal(b, &items) != nil {
+		return out
+	}
+	pick := map[string][]string{
+		"cover": {"DieselGameBoxTall", "OfferImageTall", "DieselStoreFrontTall"},
+		"hero":  {"DieselGameBox", "OfferImageWide", "DieselStoreFrontWide", "Featured"},
+		"logo":  {"DieselGameBoxLogo"},
+	}
+	for _, it := range items {
+		have := map[string]string{}
+		for _, k := range it.KeyImages {
+			if strings.HasPrefix(k.URL, "https://") && have[k.Type] == "" {
+				have[k.Type] = k.URL
+			}
+		}
+		m := map[string]string{}
+		for kind, types := range pick {
+			for _, t := range types {
+				if u := have[t]; u != "" {
+					m[kind] = u
+					break
+				}
+			}
+		}
+		if len(m) > 0 {
+			out[it.ID] = m
+		}
+	}
+	return out
 }
 
 // ---------------------------------------------------------------- Riot
@@ -318,7 +375,7 @@ func scanRiot() ([]Game, SourceInfo) {
 		games = append(games, Game{
 			ID: "riot:" + full, Name: name, Source: "riot", InstallDir: dir,
 			Exe: client, Args: fmt.Sprintf("--launch-product=%s --launch-patchline=%s", product, patch),
-			ProcNames: meta.procs,
+			ProcNames: meta.procs, Icon: filepath.Join(base, "Metadata", full, full+".ico"),
 		})
 	}
 	return games, info

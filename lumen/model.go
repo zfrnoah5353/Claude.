@@ -23,6 +23,9 @@ type Game struct {
 	// Imported from the store client (Steam): seconds and unix time.
 	ImportedPlaytime   int64 `json:"importedPlaytime,omitempty"`
 	ImportedLastPlayed int64 `json:"importedLastPlayed,omitempty"`
+	// Icon: exe / .ico used to draw art when no store image exists. ArtURLs: store images (Epic).
+	Icon    string            `json:"icon,omitempty"`
+	ArtURLs map[string]string `json:"artUrls,omitempty"`
 }
 
 // Session is one tracked play session (unix seconds).
@@ -106,9 +109,12 @@ type Data struct {
 	// Active sessions checkpoint, so a crash does not lose play time.
 	Active map[string]Session `json:"active"`
 	// Games still running when the interface handed over to the light watcher (or back): id -> start.
-	Handoff       map[string]int64 `json:"handoff"`
-	HandoffAt     int64            `json:"handoffAt"`
-	PrevPowerPlan string           `json:"prevPowerPlan,omitempty"`
+	Handoff map[string]int64 `json:"handoff"`
+	// "app" or "game": the user moved an entry between games and apps.
+	KindOverride  map[string]string `json:"kindOverride"`
+	ArtGen        int               `json:"artGen"`
+	HandoffAt     int64             `json:"handoffAt"`
+	PrevPowerPlan string            `json:"prevPowerPlan,omitempty"`
 	// Clips légers: every processed file (lower-case path), so nothing is compressed twice.
 	ClipsDone     map[string]ClipRecord `json:"clipsDone"`
 	ClipsBaseline int64                 `json:"clipsBaseline"`
@@ -176,6 +182,9 @@ func newStore(dir string) *Store {
 	}
 	if d.Settings.CardSize == "" {
 		d.Settings.CardSize = "m"
+	}
+	if d.KindOverride == nil {
+		d.KindOverride = map[string]string{}
 	}
 	if d.Handoff == nil {
 		d.Handoff = map[string]int64{}

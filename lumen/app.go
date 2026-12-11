@@ -53,6 +53,7 @@ type GameView struct {
 	Playtime   int64  `json:"playtime"`
 	LastPlayed int64  `json:"lastPlayed"`
 	ArtV       int    `json:"artV"`
+	App        bool   `json:"app"`
 }
 
 type State struct {
@@ -97,7 +98,61 @@ func NewApp() *App {
 	a.mon = newMonitorState()
 	a.clips = newClipManager(a)
 	a.mon.platform = newPlatformMonitor(a.mon)
+	var gen int
+	a.store.Read(func(d *Data) { gen = d.ArtGen })
+	if gen < 1 { // Lumen 2 draws art from icons: retry everything that had no image
+		a.art.ClearMisses()
+		a.store.Update(func(d *Data) { d.ArtGen = 1 })
+	}
 	return a
+}
+
+// kindIsApp: launchers and tools are apps (no play-time tracking, no game mode).
+func kindIsApp(g Game, d *Data) bool {
+	if k, ok := d.KindOverride[g.ID]; ok {
+		return k == "app"
+	}
+	return g.Source == "apps"
+}
+
+func (a *App) isApp(g Game) bool {
+	var app bool
+	a.store.Read(func(d *Data) { app = kindIsApp(g, d) })
+	return app
+}
+
+// trackedGames: everything whose play time is measured (apps excluded).
+func (a *App) trackedGames() []Game {
+	all := a.gamesSnapshot()
+	out := all[:0:0]
+	a.store.Read(func(d *Data) {
+		for _, g := range all {
+			if !kindIsApp(g, d) {
+				out = append(out, g)
+			}
+		}
+	})
+	return out
+}
+
+// SetKind moves an entry between games and apps.
+func (a *App) SetKind(id string, app bool) {
+	g, ok := a.findGame(id)
+	if !ok {
+		return
+	}
+	a.store.Update(func(d *Data) {
+		def := g.Source == "apps"
+		switch {
+		case app == def:
+			delete(d.KindOverride, id)
+		case app:
+			d.KindOverride[id] = "app"
+		default:
+			d.KindOverride[id] = "game"
+		}
+	})
+	a.emitState()
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -167,7 +222,20 @@ func (a *App) rescan() {
 			}
 		}
 	})
-	games := append(r.Games, custom...)
+	// an app found on the Desktop that you also added by hand: keep yours
+	customNames := map[string]bool{}
+	for _, c := range custom {
+		customNames[normName(c.Name)] = true
+		customNames[strings.ToLower(c.Exe)] = true
+	}
+	kept := r.Games[:0]
+	for _, g := range r.Games {
+		if g.Source == "apps" && (customNames[normName(g.Name)] || customNames[strings.ToLower(g.Exe)]) {
+			continue
+		}
+		kept = append(kept, g)
+	}
+	games := append(kept, custom...)
 	if len(custom) > 0 {
 		r.Sources = append(r.Sources, SourceInfo{ID: "custom", Name: "Ajoutés manuellement", Found: true, Count: len(custom)})
 	}
@@ -257,7 +325,7 @@ func (a *App) buildState() State {
 		}
 		for _, g := range games {
 			v := GameView{Game: g, Display: g.Name, Favorite: d.Favorites[g.ID], Hidden: d.Hidden[g.ID],
-				Custom: g.Source == "custom", ArtV: d.ArtVersion[g.ID] + d.ArtVersion["*"]}
+				Custom: g.Source == "custom", ArtV: d.ArtVersion[g.ID] + d.ArtVersion["*"], App: kindIsApp(g, d)}
 			if n := d.Renames[g.ID]; n != "" {
 				v.Display = n
 			}
@@ -305,6 +373,9 @@ func (a *App) Launch(id string) string {
 		return "Impossible de lancer : " + err.Error()
 	}
 	a.store.Update(func(d *Data) { d.LastLaunch[id] = time.Now().Unix() })
+	if a.isApp(g) { // an app or a launcher: just open it
+		return ""
+	}
 	s := a.store.Settings()
 	if s.PerfMode && s.KillBloatOnLaunch {
 		go a.killSuggested(true)

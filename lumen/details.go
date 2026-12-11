@@ -51,7 +51,7 @@ func cleanText(s string) string {
 // Steam games use their own id; other games borrow the Steam page of the same name.
 func (a *App) GetDetails(id string) GameDetails {
 	g, ok := a.findGame(id)
-	if !ok {
+	if !ok || g.Source == "apps" {
 		return GameDetails{}
 	}
 	dir := filepath.Join(a.cacheDir, "details")
