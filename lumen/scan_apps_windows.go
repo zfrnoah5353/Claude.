@@ -112,8 +112,13 @@ func urlIconFile(path string) string {
 	return ""
 }
 
-func scanApps(games []Game) ([]Game, SourceInfo) {
-	info := SourceInfo{ID: "apps", Name: "Applis & launchers"}
+func scanApps(games []Game) (out []Game, info SourceInfo) {
+	info = SourceInfo{ID: "apps", Name: "Applis & launchers"}
+	defer func() { // a broken shortcut must never take Lumen down
+		if recover() != nil {
+			out = nil
+		}
+	}()
 	gameNames := map[string]bool{}
 	var gameDirs []string
 	for _, g := range games {
@@ -142,7 +147,6 @@ func scanApps(games []Game) ([]Game, SourceInfo) {
 		}
 		return n == "" || gameNames[normName(n)] || normName(n) == "lumen"
 	}
-	var out []Game
 	seenName, seenTarget := map[string]bool{}, map[string]bool{}
 	add := func(name, launch, args, icon, target string) {
 		key := normName(name)

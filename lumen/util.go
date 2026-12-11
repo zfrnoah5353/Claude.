@@ -102,7 +102,7 @@ func lnkTarget(path string) string {
 	li := b[off:]
 	liSize := int(binary.LittleEndian.Uint32(li))
 	hdrSize := int(binary.LittleEndian.Uint32(li[4:]))
-	if liSize > len(li) {
+	if liSize > len(li) || liSize < 0x1c {
 		return ""
 	}
 	li = li[:liSize]

@@ -77,3 +77,20 @@ func TestArtOnline(t *testing.T) {
 	g2 := Game{ID: "x", Name: "zz", SteamAppID: 10}
 	t.Logf("old game cover: %q", a.art.Get(g2, "cover"))
 }
+
+func TestLnkTargetBroken(t *testing.T) {
+	dir := t.TempDir()
+	for i, b := range [][]byte{nil, {1, 2, 3}, append(append([]byte{0x4c, 0, 0, 0}, make([]byte, 0x10)...), append([]byte{0x02, 0, 0, 0}, make([]byte, 0x34)...)...)} {
+		p := dir + "/x" + string(rune('a'+i)) + ".lnk"
+		_ = os.WriteFile(p, b, 0o644)
+		_ = lnkTarget(p) // must not panic
+	}
+	b := make([]byte, 0x4c+8)
+	b[0] = 0x4c
+	b[0x14] = 0x02 // HasLinkInfo, LinkInfo too small
+	b[0x4c] = 8
+	_ = os.WriteFile(dir+"/small.lnk", b, 0o644)
+	if lnkTarget(dir+"/small.lnk") != "" {
+		t.Fatal("tiny LinkInfo should give no target")
+	}
+}
