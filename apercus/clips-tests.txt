@@ -9,11 +9,11 @@ go: downloading github.com/wailsapp/go-webview2 v1.0.19
 go: downloading github.com/rivo/uniseg v0.4.7
 === RUN   TestClips
     clips_test.go:61: encodeur retenu : AV1 · processeur
-    clips_test.go:69: outplayed_4k.mp4 : 15527788 -> 4781080 octets (69 %) en 6.048s
+    clips_test.go:69: outplayed_4k.mp4 : 15527788 -> 4781080 octets (69 %) en 7.88s
     clips_test.go:131: total : 3 clips, 23432422 octets gagnés
---- PASS: TestClips (15.02s)
+--- PASS: TestClips (18.25s)
 === RUN   TestClipsAuto
     clips_test.go:208: bouton : 1/1, 3574156 octets gagnés, total 2 clips
---- PASS: TestClipsAuto (5.48s)
+--- PASS: TestClipsAuto (6.24s)
 PASS
-ok  	lumen	20.531s
+ok  	lumen	24.530s
