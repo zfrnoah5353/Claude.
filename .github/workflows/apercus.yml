@@ -4,7 +4,7 @@ name: Apercus Windows
 
 on:
   push:
-    branches: [claude/amazing-fermat-wk8rqv]
+    branches: [claude/amazing-fermat-wk8rqv, claude/adoring-meitner-yq7ipe]
     paths: [release/Lumen.exe, .github/workflows/apercus.yml]
   workflow_dispatch:
 
@@ -108,7 +108,32 @@ jobs:
           $l1 = Mesure "Lumen au premier plan (accueil)"
           Start-Process notepad; Start-Sleep 15
           $l2 = Mesure "Lumen en arriere-plan (autre fenetre devant)"
-          $txt = "Machine virtuelle Windows sans carte graphique, $cores coeurs (tout le rendu se fait au processeur)`n$l1`n$l2"
+          # Mode jeu : un faux jeu (ping.exe renommé) tourne ~80 s, Lumen doit fermer son interface et ne garder que le gardien
+          New-Item -ItemType File "$out\gamemode.go" | Out-Null
+          $t = 0
+          while ((Get-Process msedgewebview2 -ErrorAction SilentlyContinue) -and $t -lt 60) { Start-Sleep 2; $t += 2 }
+          Start-Sleep 8
+          $wv = @(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count
+          $lp = @(Get-Process Lumen -ErrorAction SilentlyContinue)
+          $gc = Get-Counter '\Process(Lumen*)\Working Set - Private' -ErrorAction SilentlyContinue
+          $gram = if ($gc) { [int](($gc.CounterSamples | Measure-Object CookedValue -Sum).Sum / 1MB) } else { -1 }
+          $l3 = "Mode jeu (faux jeu en cours) : {0} processus Lumen, {1} processus WebView2, RAM {2} Mo" -f $lp.Count, $wv, $gram
+          $l3
+          $t = 0
+          while (-not (Test-Path "$out\revenu.txt") -and $t -lt 180) { Start-Sleep 5; $t += 5 }
+          $l4 = if (Test-Path "$out\revenu.txt") { "Lumen rouvert tout seul après la partie : oui" } else { "Lumen rouvert tout seul après la partie : NON" }
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$out\23-retour-apres-la-partie.png")
+          $data = Get-Content "$env:APPDATA\Lumen\data.json" -Raw | ConvertFrom-Json
+          $hk = @($data.sessions | Where-Object { $_.g -eq 'steam:367520' } | Sort-Object e)
+          $last = $hk[-1]
+          $l5 = if ($last) { "Dernière session Hollow Knight enregistrée : {0} s (faux jeu de ~80 s, passé de l'interface au gardien puis retour)" -f ($last.e - $last.s) } else { "Session Hollow Knight : introuvable" }
+          Remove-Item "$out\gamemode.go" -ErrorAction SilentlyContinue
+          $txt = "Machine virtuelle Windows sans carte graphique, $cores coeurs (tout le rendu se fait au processeur)`n$l1`n$l2`n$l3`n$l4`n$l5"
           $txt; $txt | Out-File -Encoding utf8 "$out\ram.txt"
           Stop-Process -Name notepad -Force -ErrorAction SilentlyContinue
           # Résultat des clips : fichiers, pistes, Corbeille, tests Go

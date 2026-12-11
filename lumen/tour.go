@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -11,7 +12,17 @@ import (
 // Guided tour used to produce screenshots on a test machine.
 // Only active when the LUMEN_TOUR environment variable is set.
 
-func (a *App) TourMode() bool { return os.Getenv("LUMEN_TOUR") != "" }
+func (a *App) TourMode() bool { return os.Getenv("LUMEN_TOUR") != "" && !afterGame() }
+
+// afterGame: this window was reopened by the game-mode watcher after the game closed.
+func afterGame() bool {
+	for _, a := range os.Args[1:] {
+		if a == "--after-game" {
+			return true
+		}
+	}
+	return false
+}
 
 func tourDir() string {
 	d := os.Getenv("LUMEN_TOUR_DIR")
@@ -53,6 +64,36 @@ func (a *App) TourDone() {
 	}
 	// The app stays open, idle on the home page, so the test machine can measure it.
 	_ = os.WriteFile(filepath.Join(tourDir(), "done.txt"), []byte("ok"), 0o644)
+	go a.tourGameMode()
+}
+
+// tourGameMode tests the game mode on the test machine: when the workflow drops "gamemode.go",
+// a fake game (a copy of ping.exe named like a demo game) runs ~80 s and Lumen hands over to the watcher.
+func (a *App) tourGameMode() {
+	trigger := filepath.Join(tourDir(), "gamemode.go")
+	for i := 0; i < 900 && !exists(trigger); i++ {
+		time.Sleep(time.Second)
+	}
+	if !exists(trigger) {
+		return
+	}
+	src := filepath.Join(os.Getenv("SystemRoot"), "System32", "PING.EXE")
+	dst := filepath.Join(os.TempDir(), "lumen-demo-367520.exe")
+	b, err := os.ReadFile(src)
+	if err != nil || os.WriteFile(dst, b, 0o755) != nil {
+		a.TourLog("jeu factice impossible")
+		return
+	}
+	cmd := exec.Command(dst, "-n", "80", "127.0.0.1")
+	hideCmd(cmd)
+	if err := cmd.Start(); err != nil {
+		a.TourLog("jeu factice: " + err.Error())
+		return
+	}
+	a.TourLog("jeu factice lancé (Hollow Knight)")
+	a.store.Update(func(d *Data) { d.LastLaunch["steam:367520"] = time.Now().Unix() })
+	a.waitThenGameMode()
+	a.TourLog("mode jeu: " + strconv.FormatBool(handedOff.Load()))
 }
 
 func tourOn() bool { return os.Getenv("LUMEN_TOUR") != "" }

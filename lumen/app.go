@@ -14,7 +14,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const appVersion = "1.0.0"
+const appVersion = "2.0.0"
 
 type scanResult struct {
 	Games     []Game
@@ -66,6 +66,14 @@ type State struct {
 	DataDir  string           `json:"dataDir"`
 }
 
+func lumenDataDir() string {
+	cfg, err := os.UserConfigDir()
+	if err != nil {
+		cfg = os.TempDir()
+	}
+	return filepath.Join(cfg, "Lumen")
+}
+
 func NewApp() *App {
 	cfg, err := os.UserConfigDir()
 	if err != nil {
@@ -94,12 +102,19 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
-	if tourOn() {
+	if tourOn() && afterGame() { // test machine: proof that the watcher reopened Lumen
+		_ = os.WriteFile(filepath.Join(tourDir(), "revenu.txt"), []byte(time.Now().Format(time.RFC3339)), 0o644)
+	}
+	if tourOn() && !afterGame() {
 		a.tourSeed()
 		runtime.WindowMaximise(ctx)
 	}
 	var prev string
-	a.store.Read(func(d *Data) { prev = d.PrevPowerPlan })
+	a.store.Read(func(d *Data) {
+		if len(d.Handoff) == 0 { // otherwise a game is still running: the tracker keeps the plan
+			prev = d.PrevPowerPlan
+		}
+	})
 	if prev != "" { // the launcher was closed while a game boosted the power plan
 		_ = setPowerScheme(prev)
 		a.store.Update(func(d *Data) { d.PrevPowerPlan = "" })
@@ -114,6 +129,9 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	if handedOff.Load() { // the light watcher owns the data file now (handoff already saved it)
+		return
+	}
 	a.trk.stop()
 	a.store.Save()
 }
@@ -291,7 +309,9 @@ func (a *App) Launch(id string) string {
 	if s.PerfMode && s.KillBloatOnLaunch {
 		go a.killSuggested(true)
 	}
-	if s.PerfMode {
+	if s.GameMode && !(s.PerfMode && s.CloseOnLaunch) {
+		go a.waitThenGameMode()
+	} else if s.PerfMode {
 		if s.CloseOnLaunch {
 			go func() {
 				time.Sleep(4 * time.Second)
@@ -601,6 +621,8 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.serveIcon(w, r)
 	case "/thumb":
 		a.serveThumb(w, r)
+	case "/vthumb":
+		a.serveVideoThumb(w, r)
 	case "/file":
 		p := r.URL.Query().Get("p")
 		if !a.allowedFile(p) {

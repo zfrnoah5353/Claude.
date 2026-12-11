@@ -1,10 +1,11 @@
 'use strict';
-/* Lumen — launcher de jeux. Vanilla JS, aucune dépendance. */
+/* Lumen 2 — launcher de jeux. Vanilla JS, aucune dépendance. */
 
 // ------------------------------------------------------------------ icons
 const P = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
   grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/>',
   chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
@@ -12,6 +13,7 @@ const P = {
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
   play: '<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
   star: '<path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9Z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -20,6 +22,7 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
+  chevdown: '<path d="m6 9 6 6 6-6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
@@ -43,11 +46,16 @@ const P = {
   check: '<path d="m5 12 5 5L20 7"/>',
   film: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/>',
   down: '<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>',
+  upload: '<path d="M12 16V4M6 9l6-6 6 6M5 20h14"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   gamepad: '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r=".8" fill="currentColor"/><circle cx="17.5" cy="13" r=".8" fill="currentColor"/>',
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   thermo: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0Z"/><path d="M12 10v7"/>',
+  vol: '<path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  mute: '<path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="m17 9 5 6M22 9l-5 6"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/>',
   steam: '<circle cx="12" cy="12" r="9.5"/><circle cx="15.5" cy="9" r="2.6"/><circle cx="8.6" cy="15.2" r="1.8"/><path d="m3 13.3 4.2 1.7M10 14l3.6-2.8"/>',
   epic: '<path d="M5 3h14v14l-7 4-7-4Z"/><path d="M9 7h-1.5v7H9M12 7v7M15 7h1.5v3.5H15"/>',
   riot: '<path d="M4 7l13-4 3 14h-3l-1-6-1 7h-3l-.5-5-1 5H7.5l-.5-4-1 4H4Z"/>',
@@ -59,7 +67,7 @@ const P = {
   custom: '<path d="M4 4h16v16H4Z"/><path d="M4 9h16"/><circle cx="7" cy="6.5" r=".6" fill="currentColor"/>',
 };
 const ico = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${P[n] || P.gamepad}</svg>`;
-const LOGO = `<svg viewBox="0 0 64 64"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset=".5" stop-color="var(--accent)"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="18" fill="url(#lg1)"/><path d="M24 17v24h17" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="43" cy="21" r="4.5" fill="#fff"/></svg>`;
+const LOGO = `<svg viewBox="0 0 64 64"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#d9d9e6"/><stop offset="1" stop-color="#8f8fa6"/></linearGradient></defs><circle cx="32" cy="32" r="28" fill="none" stroke="url(#lg1)" stroke-width="5"/><path d="M26 19v25h15" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="22" r="4.5" fill="rgb(var(--accent-rgb))"/></svg>`;
 
 const SOURCES = {
   steam: 'Steam', epic: 'Epic Games', riot: 'Riot', battlenet: 'Battle.net', roblox: 'Roblox',
@@ -77,8 +85,8 @@ const rt = window.runtime || { EventsOn() {}, WindowMinimise() {}, WindowToggleM
 const S = {
   st: null, games: [], byId: new Map(), running: {},
   view: 'home', prev: 'home', heroId: null, tab: 'stats',
-  filter: 'all', sort: 'recent', q: '', period: 'week',
-  caps: null, capFilter: 'all', lbIndex: -1, perfTimer: 0, launching: null,
+  filter: 'all', sort: 'recent', q: '', period: 'week', layout: localStorage.getItem('lumen.layout') || 'grid',
+  caps: null, capFilter: 'all', lbIndex: -1, perfTimer: 0, launching: null, details: {},
 };
 
 // ------------------------------------------------------------------ utils
@@ -89,6 +97,7 @@ const now = () => Math.floor(Date.now() / 1000);
 function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const hue = g => hash(g.display || g.name || g.id) % 360;
 function hexRgb(h) { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(h || ''); return m ? [1, 2, 3].map(i => parseInt(m[i], 16)) : [139, 92, 246]; }
+const animOn = () => !document.documentElement.classList.contains('noanim');
 
 function fmtDur(sec, short) {
   sec = Math.max(0, Math.round(sec));
@@ -124,6 +133,7 @@ function fmtWhen(ts) {
   const t = new Date(ts * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   return `${fmtAgo(ts)} · ${t}`;
 }
+function fmtClock(s) { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
 function art(g, kind) {
   if (MOCK) return mockArt(g, kind);
@@ -141,7 +151,7 @@ function applyTheme() {
   const [r, g, b] = hexRgb(s.accent);
   html.style.setProperty('--accent', s.accent);
   html.style.setProperty('--accent-rgb', `${r}, ${g}, ${b}`);
-  html.style.setProperty('--card-w', { s: '146px', m: '178px', l: '224px' }[s.cardSize] || '178px');
+  html.style.setProperty('--card-w', { s: '150px', m: '184px', l: '232px' }[s.cardSize] || '184px');
   html.style.setProperty('--amb', (s.ambientStrength / 100).toFixed(2));
   html.classList.toggle('perf', s.perfMode);
   html.classList.toggle('noanim', s.perfMode || !s.animations);
@@ -193,12 +203,13 @@ function perGame(from, to) {
   }
   return m;
 }
+const gameSessions = id => allSessions().filter(s => s.g === id);
 
 // ------------------------------------------------------------------ chrome
 function renderChrome() {
   $('.brand-mark').innerHTML = LOGO;
   $('.splash-logo').innerHTML = LOGO;
-  const icons = { clips: 'film', monitor: 'activity', home: 'home', library: 'grid', stats: 'chart', captures: 'image', local: 'hdd', performance: 'gear' };
+  const icons = { clips: 'film', monitor: 'activity', home: 'home', library: 'grid', stats: 'chart', captures: 'image', performance: 'gear' };
   $$('#nav .nav-btn, .side-bottom .nav-btn').forEach(b => {
     if (b.id === 'perf-btn') { b.innerHTML = ico('bolt'); return; }
     b.innerHTML = ico(icons[b.dataset.tab || b.dataset.view]);
@@ -206,23 +217,48 @@ function renderChrome() {
   const [mn, mx, cl] = $$('.winctl button');
   mn.innerHTML = ico('min'); mx.innerHTML = ico('max'); cl.innerHTML = ico('x');
   $('.rail-add').innerHTML = ico('plus');
+  $('.rail-head').innerHTML = ico('star');
+}
+function navIndex() {
+  const btns = $$('#nav .nav-btn');
+  let v = S.view === 'game' ? (S.prev === 'library' ? 'library' : 'home') : S.view;
+  return btns.findIndex(b => b.dataset.view === v && (!b.dataset.tab || v !== 'hub' || b.dataset.tab === S.tab));
 }
 function updateNav() {
-  const btns = $$('#nav .nav-btn');
-  let idx = btns.findIndex(b => b.dataset.view === S.view && (!b.dataset.tab || b.dataset.tab === S.tab));
-  if (S.view === 'game') idx = btns.findIndex(b => b.dataset.view === (S.prev === 'library' ? 'library' : 'home'));
-  if (S.view === 'hub' && idx < 0) idx = -1;
+  const btns = $$('#nav .nav-btn'), idx = navIndex();
   btns.forEach((b, i) => b.classList.toggle('active', i === idx));
-  $$('.side-bottom .nav-btn[data-view]').forEach(b => b.classList.toggle('active', S.view === 'hub' && idx < 0));
-  const pill = $('.nav-pill');
-  if (idx >= 0) { pill.style.opacity = 1; pill.style.transform = `translateY(${idx * 54}px)`; } else pill.style.opacity = 0;
+  $('#set-btn').classList.toggle('active', S.view === 'hub' && idx < 0);
+  const ind = $('.nav-ind');
+  if (idx >= 0) { ind.style.opacity = 1; ind.style.transform = `translateY(${btns[idx].offsetTop}px)`; } else ind.style.opacity = 0;
 }
+
+// Dock: recent games as round icons in the top bar, magnified under the cursor.
+function renderDock() {
+  const list = recentGames(9);
+  const pool = list.length >= 3 ? list : visibleGames().slice(0, 9);
+  const sel = S.view === 'home' || S.view === 'game' ? heroGame()?.id : null;
+  $('#dock').innerHTML = `<button class="dk-search" data-act="spot" data-tip="Rechercher  (Ctrl+K)">${ico('search')}<span>Rechercher</span><kbd>Ctrl K</kbd></button><span class="dk-sep"></span>` +
+    pool.map(g => `<button class="dk ${S.running[g.id] ? 'live' : ''} ${g.id === sel ? 'sel' : ''}" data-act="open" data-id="${esc(g.id)}" data-tip="${esc(g.display)}">${coverHTML(g)}</button>`).join('');
+}
+function dockMagnify(e) {
+  const items = $$('#dock .dk');
+  for (const el of items) {
+    const r = el.getBoundingClientRect();
+    const d = Math.abs(e.clientX - (r.left + r.width / 2));
+    const s = 1 + Math.max(0, 1 - d / 110) * .42;
+    el.style.setProperty('--m', s.toFixed(3));
+  }
+}
+function dockReset() { $$('#dock .dk').forEach(el => el.style.setProperty('--m', 1)); }
+
 function renderRail() {
-  const list = recentGames(14);
-  const sel = S.view === 'game' || S.view === 'home' ? (S.heroId || featured()?.id) : null;
-  $('#rail-list').innerHTML = list.map(g =>
-    `<button class="bubble ${S.running[g.id] ? 'live' : ''} ${g.id === sel ? 'sel' : ''}" data-act="open" data-id="${esc(g.id)}" data-tip="${esc(g.display)}">${coverHTML(g)}</button>`).join('') ||
-    `<div style="color:var(--dim);font-size:11px;text-align:center;padding:0 8px">Aucun jeu récent</div>`;
+  const favs = visibleGames().filter(g => g.favorite);
+  const list = (favs.length ? favs : recentGames(8)).slice(0, 10);
+  $('.rail-head').dataset.tip = favs.length ? 'Favoris' : 'Récents';
+  $('.rail-head').innerHTML = ico(favs.length ? 'star' : 'clock');
+  const sel = S.view === 'game' || S.view === 'home' ? heroGame()?.id : null;
+  $('#rail-list').innerHTML = list.map((g, i) =>
+    `<button class="bubble ${S.running[g.id] ? 'live' : ''} ${g.id === sel ? 'sel' : ''}" style="--i:${i}" data-act="open" data-id="${esc(g.id)}" data-tip="${esc(g.display)}">${coverHTML(g)}<i class="st"></i></button>`).join('');
 }
 function renderNowPlaying() {
   const ids = Object.keys(S.running);
@@ -233,34 +269,46 @@ function renderNowPlaying() {
 }
 function crumbs(html) { $('#crumbs').innerHTML = html; }
 
-// ------------------------------------------------------------------ ambient
-let ambIdx = 0, ambCur = '';
-function setAmbient(g) {
+// ------------------------------------------------------------------ wallpaper (whole window background)
+// Two layers cross-fade; each has a sharp image and its pre-blurred twin, mixed by --soft.
+let wallIdx = 0, wallKey = '';
+function setWall(g, soft) {
+  const w = $('#wall');
+  w.classList.toggle('soft', !!soft);
+  if (!g) return;
   const s = settings();
-  if (!g || s.perfMode || !s.ambient) return;
-  const url = MOCK ? art(g, 'hero') : art(g, 'blur');
-  if (url === ambCur) return;
-  ambCur = url;
+  const sharp = art(g, 'hero'), blur = MOCK ? art(g, 'hero') : art(g, 'blur');
+  const key = sharp + '|' + blur;
+  if (key === wallKey) return;
+  wallKey = key;
   const img = new Image();
-  img.onload = () => {
-    if (ambCur !== url) return;
-    const layers = $$('#ambient .amb');
-    const next = layers[ambIdx ^ 1], cur = layers[ambIdx];
-    next.style.backgroundImage = `url("${url}")`;
+  const show = ok => {
+    if (wallKey !== key) return;
+    const layers = $$('#wall .wl'), next = layers[wallIdx ^ 1], cur = layers[wallIdx];
+    const [is, ib] = next.children;
+    is.style.backgroundImage = ok ? `url("${sharp}")` : 'none';
+    ib.style.backgroundImage = `url("${blur}")`;
     next.classList.toggle('mock', MOCK);
+    next.classList.toggle('noimg', !ok);
+    next.style.setProperty('--h', hue(g));
+    next.classList.remove('on'); void next.offsetWidth;
     next.classList.add('on'); cur.classList.remove('on');
-    ambIdx ^= 1;
+    wallIdx ^= 1;
   };
-  img.src = url;
+  img.onload = () => show(true);
+  img.onerror = () => show(false);
+  img.src = (s.perfMode && soft) ? blur : sharp;
 }
 
-// ------------------------------------------------------------------ navigation
+// ------------------------------------------------------------------ navigation (animated page swaps)
 function goView(view, opts = {}) {
-  if (view === 'game') { S.prev = S.view === 'game' ? S.prev : S.view; S.heroId = opts.id; }
+  if (view === 'game') { S.prev = S.view === 'game' || S.view === 'home' ? S.prev : S.view; if (S.view === 'home') S.prev = 'home'; S.heroId = opts.id; }
   if (view === 'home') S.heroId = null;
   if (opts.tab) S.tab = opts.tab;
+  const sameHero = (S.view === 'home' || S.view === 'game') && (view === 'home' || view === 'game') && $('#hero');
   S.view = view;
-  stopPerfPoll(); stopMon(); stopClips();
+  stopPerfPoll(); stopMon(); stopClips(); stopPlayer();
+  if (sameHero && !opts.full) return swapHero();
   render();
 }
 function render() {
@@ -268,93 +316,201 @@ function render() {
   let html = '';
   if (S.view === 'home' || S.view === 'game') html = viewHero();
   else if (S.view === 'library') html = viewLibrary();
+  else if (S.view === 'captures') html = viewCaptures();
   else if (S.view === 'monitor') html = viewMonitor();
   else if (S.view === 'clips') html = viewClips();
   else html = viewHub();
-  v.innerHTML = html;
-  updateNav(); renderRail(); renderNowPlaying();
+  const old = [...v.children];
+  old.forEach(o => {
+    o.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    o.removeAttribute('id');
+    if (!animOn()) return o.remove();
+    o.classList.add('leave');
+    setTimeout(() => o.remove(), 320);
+  });
+  v.insertAdjacentHTML('beforeend', html);
+  const page = v.lastElementChild;
+  if (page && animOn()) page.classList.add('enter');
+  updateNav(); renderRail(); renderDock(); renderNowPlaying();
   afterRender();
 }
 function afterRender() {
-  if (S.view === 'library') { $('#grid').innerHTML = gridHTML(); setAmbient(featured()); }
-  if (S.view === 'monitor') { placeTabPill(); startMon(); }
-  if (S.view === 'clips') startClips();
-  if (S.view === 'hub') { placeTabPill(); if (S.tab === 'performance') startPerfPoll(); if (S.tab === 'captures') loadCaptures(); }
+  if (S.view === 'home' || S.view === 'game') heroAfter();
+  if (S.view === 'library') { renderGrid(); setWall(featured(), true); }
+  if (S.view === 'captures') { setWall(featured(), true); loadCaptures(); }
+  if (S.view === 'monitor') { placeTabPill(); startMon(); setWall(featured(), true); }
+  if (S.view === 'clips') { startClips(); setWall(featured(), true); }
+  if (S.view === 'hub') { placeTabPill(); setWall(featured(), true); if (S.tab === 'performance') startPerfPoll(); if (S.tab === 'stats') countUp($('#tabbody')); }
 }
 
-// ------------------------------------------------------------------ hero view
+// ------------------------------------------------------------------ hero (home + game page)
+function heroGame() { return S.view === 'game' ? S.byId.get(S.heroId) : (S.heroId ? S.byId.get(S.heroId) : featured()); }
+function heroCrumbs(g) {
+  if (S.view === 'game' && S.prev !== 'home') crumbs(`<button class="back" data-act="back">${ico('back')}</button>`);
+  else crumbs(`<span class="hello">${greeting()}</span>`);
+}
 function viewHero() {
-  const g = S.view === 'game' ? S.byId.get(S.heroId) : featured();
+  const g = heroGame();
   if (!g) {
-    crumbs('Accueil');
+    crumbs(`<span class="hello">${greeting()}</span>`);
     return `<div class="page"><div class="empty">${ico('gamepad')}<b>Aucun jeu détecté</b><span>Lumen cherche les jeux de Steam, Epic Games, Riot, Battle.net, Roblox, GOG, Ubisoft et Minecraft.<br>Tu peux aussi ajouter n'importe quel .exe.</span><div class="btn-row"><button class="btn acc" data-act="addGame">${ico('plus')}Ajouter un jeu</button><button class="btn" data-act="rescan">${ico('refresh')}Rescanner</button></div></div></div>`;
   }
-  if (S.view === 'game') crumbs(`<button class="back" data-act="back">${ico('back')}</button>${esc(g.display)}<span class="sub">${SOURCES[g.source] || ''}</span>`);
-  else crumbs(`Accueil<span class="sub">${greeting()}</span>`);
-  setAmbient(g);
-  const live = S.running[g.id];
-  const shelfGames = (S.view === 'home' ? recentGames(12) : recentGames(12)).filter(x => x);
-  const pool = shelfGames.length >= 3 ? shelfGames : visibleGames().slice(0, 12);
-  const shelf = pool.length > 1 ? `<div class="shelf"><h3>${shelfGames.length >= 3 ? 'Continuer à jouer' : 'Ta bibliothèque'}</h3><div class="shelf-row">${pool.map((x, i) =>
-    `<button class="mini ${x.id === g.id ? 'sel' : ''}" style="--i:${i}" data-act="open" data-id="${esc(x.id)}">${heroThumb(x)}<span>${esc(x.display)}<small>${S.running[x.id] ? '● En cours' : x.playtime ? fmtDur(x.playtime) : fmtAgo(x.lastPlayed)}</small></span></button>`).join('')}</div></div>` : '';
-  return `<div class="hero ${shelf ? '' : 'noshelf'}" id="hero" data-id="${esc(g.id)}">
-    <div class="hero-bg"><img src="${art(g, 'hero')}" alt="" onload="this.classList.add('ok')" onerror="heroFail(this)"></div>
-    <div class="hero-float cover" style="--h:${hue(g)}"><div class="gen"><span>${esc(g.display)}</span></div><img src="${art(g, 'cover')}" alt="" onload="this.classList.add('ok')" onerror="this.remove()"></div>
-    <div class="hero-shade"></div>
-    <div class="hero-content">
-      <div class="title-slot"><img class="hero-logo" src="${art(g, 'logo')}" alt="" onerror="logoFail(this)" data-title="${esc(g.display)}"></div>
-      <div class="meta">
-        ${live ? `<span class="chip live">${ico('play')}En cours · <span data-since="${live}">${fmtDur(now() - live)}</span></span>` : ''}
-        <span class="chip">${ico(g.source)}${SOURCES[g.source] || g.source}</span>
-        <span class="chip">${ico('clock')}${g.playtime ? fmtDur(g.playtime) + ' de jeu' : 'Jamais joué'}</span>
-        <span class="chip">${ico('cal')}${fmtAgo(g.lastPlayed)}</span>
-        ${g.size ? `<span class="chip">${ico('hdd')}${fmtSize(g.size)}</span>` : ''}
-      </div>
-      <div class="actions">
-        <button class="btn-play ${live ? 'running' : ''} ${S.launching === g.id ? 'loading' : ''}" data-act="play" data-id="${esc(g.id)}">${ico(S.launching === g.id ? 'refresh' : 'play')}${live ? 'En cours' : S.launching === g.id ? 'Lancement…' : 'Jouer'}</button>
-        <button class="btn-ghost ${g.favorite ? 'fav' : ''}" data-act="fav" data-id="${esc(g.id)}" data-tip="${g.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ico('star')}</button>
-        <button class="btn-ghost" data-act="folder" data-id="${esc(g.id)}" data-tip="Ouvrir le dossier">${ico('folder')}</button>
-        <button class="btn-ghost" data-act="menu" data-id="${esc(g.id)}" data-tip="Plus d'options">${ico('more')}</button>
-      </div>
-    </div>
-    ${shelf}
+  heroCrumbs(g);
+  return `<div class="page heropage" id="hero" data-id="${esc(g.id)}">
+    <section class="hero-screen"><div class="hero-content" id="hero-content">${heroContentHTML(g)}</div>
+      <button class="scroll-hint" data-act="toDetails">${ico('chevdown')}<span>Détails</span></button>
+      <div class="hero-shots" id="hero-shots"></div>
+    </section>
+    <section class="details" id="details">${detailsHTML(g)}</section>
   </div>`;
 }
-function heroThumb(g) {
-  return `<div class="cover" style="--h:${hue(g)}"><div class="gen"><span>${esc(g.display)}</span></div><img src="${art(g, 'hero')}" loading="lazy" alt="" onload="this.classList.add('ok')" onerror="thumbFail(this)" data-cover="${esc(art(g, 'cover'))}"></div>`;
+function heroContentHTML(g) {
+  const live = S.running[g.id];
+  const meta = [
+    live ? `<span class="m live"><i></i>En cours · <b data-since="${live}">${fmtDur(now() - live)}</b></span>` : '',
+    `<span class="m">${ico('clock')}${g.playtime ? fmtDur(g.playtime) : 'Jamais joué'}</span>`,
+    g.lastPlayed ? `<span class="m">${ico('cal')}${g.lastPlayed > dayStart() ? "Joué aujourd'hui" : fmtAgo(g.lastPlayed)}</span>` : '',
+    g.size ? `<span class="m">${ico('hdd')}${fmtSize(g.size)}</span>` : '',
+    `<span class="m msrc">${ico(g.source)}${SOURCES[g.source] || g.source}</span>`,
+  ].filter(Boolean).join('<span class="dotsep"></span>');
+  return `<div class="title-slot"><img class="hero-logo" src="${art(g, 'logo')}" alt="" onload="this.classList.add('ok')" onerror="logoFail(this)" data-title="${esc(g.display)}"></div>
+    <div class="meta">${meta}</div>
+    <div class="actions">
+      ${playBtnHTML(g)}
+      <button class="btn-text ${g.favorite ? 'fav' : ''}" data-act="fav" data-id="${esc(g.id)}">${ico('star')}<span>${g.favorite ? 'Dans tes favoris' : 'Ajouter aux favoris'}</span></button>
+      <button class="btn-round" data-act="menu" data-id="${esc(g.id)}" data-tip="Plus d'options">${ico('more')}</button>
+    </div>`;
 }
-window.thumbFail = img => { if (img.dataset.cover && img.src.indexOf('k=cover') < 0 && !img.dataset.tried) { img.dataset.tried = 1; img.src = img.dataset.cover; } else img.remove(); };
-window.heroFail = img => {
-  const hero = img.closest('.hero'); if (!hero) return;
-  hero.classList.add('nohero');
-  const g = S.byId.get(hero.dataset.id);
-  const bg = img.parentElement;
-  img.remove();
-  if (g && !MOCK) bg.insertAdjacentHTML('afterbegin', `<div class="fallback" style="background-image:url('${art(g, 'blur')}')"></div>`);
-};
+function playBtnHTML(g) {
+  const live = S.running[g.id], loading = S.launching === g.id && !live;
+  return `<button class="btn-play ${live ? 'running' : ''} ${loading ? 'loading' : ''}" data-act="play" data-id="${esc(g.id)}">${ico(loading ? 'refresh' : 'play')}<span>${live ? 'En cours' : loading ? 'Lancement…' : 'Jouer'}</span></button>`;
+}
 window.logoFail = img => { const t = document.createElement('div'); t.className = 'hero-title'; t.textContent = img.dataset.title; img.replaceWith(t); };
 function greeting() {
   const h = new Date().getHours();
   return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
 }
+function heroAfter() {
+  const g = heroGame(); if (!g) return;
+  setWall(g, false);
+  const page = $('#hero');
+  page.scrollTop = 0;
+  $('#wall').style.setProperty('--sc', 0);
+  page.addEventListener('scroll', onHeroScroll, { passive: true });
+  loadDetails(g);
+}
+let scRaf = 0;
+function onHeroScroll(e) {
+  if (scRaf) return;
+  const el = e.currentTarget;
+  scRaf = requestAnimationFrame(() => {
+    scRaf = 0;
+    const p = Math.min(1, el.scrollTop / (el.clientHeight * .7));
+    $('#wall').style.setProperty('--sc', p.toFixed(3));
+    el.classList.toggle('scrolled', p > .05);
+  });
+}
+// Switching games inside the hero: content slides out, wallpaper cross-fades, content slides in.
+function swapHero() {
+  const g = heroGame(), page = $('#hero');
+  if (!g || !page) return render();
+  heroCrumbs(g);
+  updateNav(); renderRail(); renderDock();
+  page.dataset.id = g.id;
+  const c = $('#hero-content'), d = $('#details');
+  const go = () => {
+    c.innerHTML = heroContentHTML(g);
+    d.innerHTML = detailsHTML(g);
+    $('#hero-shots').innerHTML = '';
+    c.classList.remove('out'); void c.offsetWidth; c.classList.add('in');
+    loadDetails(g);
+  };
+  setWall(g, false);
+  if (page.scrollTop > 10) page.scrollTo({ top: 0, behavior: animOn() ? 'smooth' : 'auto' });
+  if (!animOn()) return go();
+  c.classList.remove('in'); c.classList.add('out');
+  setTimeout(go, 230);
+}
+
+// ---- details below the hero
+function detailsHTML(g) {
+  const t = now(), sess = gameSessions(g.id);
+  const d14 = playedBetween(t - 14 * 86400, t, sess);
+  const last = sess.reduce((a, s) => Math.max(a, s.e), 0) || g.lastPlayed;
+  const days = Array.from({ length: 14 }, (_, i) => playedBetween(dayStart() - (13 - i) * 86400, dayStart() - (12 - i) * 86400, sess));
+  const m = Math.max(1, ...days);
+  const recent = sess.slice().sort((a, b) => b.s - a.s).slice(0, 5);
+  return `<div class="dt-head">
+      <div><h1>${esc(g.display)}</h1><div class="tags" id="dt-tags"><span class="tag">${ico(g.source)}${SOURCES[g.source] || g.source}</span></div></div>
+      <div class="btn-row"><button class="btn glass" data-act="folder" data-id="${esc(g.id)}">${ico('folder')}Ouvrir le dossier</button>${playBtnHTML(g).replace('btn-play', 'btn-play sm')}</div>
+    </div>
+    <div class="dt-grid">
+      <div class="glass-card about"><div class="k">À propos</div><p id="dt-about" class="sk">Chargement de la fiche…</p></div>
+      <div class="glass-card infos">
+        <div><span>Développeur</span><b id="dt-dev">—</b></div><div><span>Éditeur</span><b id="dt-pub">—</b></div>
+        <div><span>Temps total</span><b>${g.playtime ? fmtDur(g.playtime) : '0 min'}</b></div><div><span>14 derniers jours</span><b>${fmtDur(d14)}</b></div>
+        <div><span>Dernière session</span><b>${last ? fmtAgo(last) : 'Jamais'}</b></div><div><span>Sortie</span><b id="dt-rel">—</b></div>
+      </div>
+    </div>
+    <div class="dt-row">
+      <div class="glass-card act"><div class="k">Activité · 14 jours</div>
+        <div class="act-bars">${days.map((v, i) => `<i class="${v ? '' : 'z'}" style="--i:${i};height:${Math.max(6, v / m * 100)}%" data-tip="${new Date((dayStart() - (13 - i) * 86400) * 1000).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })} · ${fmtDur(v)}"></i>`).join('')}</div></div>
+      <div class="glass-card sess"><div class="k">Dernières sessions</div>${recent.map(s => `<div class="srow"><span>${fmtWhen(s.s)}</span><b>${fmtDur(s.e - s.s, true)}</b></div>`).join('') || '<div class="muted">Aucune session pour l\'instant — lance le jeu, Lumen compte tout seul.</div>'}</div>
+    </div>
+    <div class="dt-sec"><h3>${ico('image')}Personnaliser le fond d'écran</h3>
+      <div class="btn-row"><button class="btn glass sm" data-act="art" data-id="${esc(g.id)}" data-k="hero">${ico('upload')}Image locale</button><button class="btn glass sm" data-act="wallReset" data-id="${esc(g.id)}">${ico('refresh')}Par défaut</button></div></div>
+    <div class="shots" id="dt-shots">${Array.from({ length: 4 }, () => '<div class="shot sk"></div>').join('')}</div>
+    <div class="dt-sec"><h3>${ico('gear')}Options</h3></div>
+    <div class="btn-row opts-row">
+      <button class="btn glass" data-act="art" data-id="${esc(g.id)}" data-k="cover">${ico('image')}Changer la jaquette</button>
+      <button class="btn glass" data-act="rename" data-id="${esc(g.id)}">${ico('edit')}Renommer</button>
+      ${g.customArt ? `<button class="btn glass" data-act="resetArt" data-id="${esc(g.id)}">${ico('refresh')}Images d'origine</button>` : ''}
+      ${g.custom ? `<button class="btn glass danger" data-act="remove" data-id="${esc(g.id)}">${ico('trash')}Retirer de Lumen</button>` : `<button class="btn glass" data-act="hide" data-id="${esc(g.id)}">${ico('eyeoff')}Masquer</button>`}
+    </div>`;
+}
+async function loadDetails(g) {
+  let d = S.details[g.id];
+  if (!d) { try { d = await api.GetDetails(g.id); } catch (e) { d = {}; } S.details[g.id] = d; }
+  if (heroGame()?.id !== g.id || !$('#details')) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) { el.textContent = v; el.classList.remove('sk'); el.classList.add('fadein'); } };
+  set('dt-about', d.about || "Pas de description disponible pour ce jeu.");
+  set('dt-dev', (d.developers || []).join(', ') || '—');
+  set('dt-pub', (d.publishers || []).join(', ') || '—');
+  set('dt-rel', d.release || '—');
+  const tags = $('#dt-tags');
+  if (tags && d.genres) tags.insertAdjacentHTML('beforeend', d.genres.map((x, i) => `<span class="tag" style="--i:${i}">${esc(x)}</span>`).join(''));
+  const shots = d.shots || [];
+  const box = $('#dt-shots');
+  if (box) box.innerHTML = shots.length ? shots.map((s, i) => `<button class="shot" style="--i:${i}" data-act="wall" data-id="${esc(g.id)}" data-u="${esc(s.full)}"><img src="${esc(s.thumb)}" loading="lazy" alt="" onload="this.classList.add('ok')"><span>${ico('check')}Utiliser</span></button>`).join('')
+    : `<div class="muted" style="grid-column:1/-1">Aucune capture officielle trouvée. Utilise « Image locale » pour mettre ta propre image.</div>`;
+  const hs = $('#hero-shots');
+  if (hs && shots.length) hs.innerHTML = shots.slice(0, 4).map((s, i) => `<button style="--i:${i}" data-act="wall" data-id="${esc(g.id)}" data-u="${esc(s.full)}" data-tip="Mettre en fond"><img src="${esc(s.thumb)}" alt="" onload="this.classList.add('ok')"></button>`).join('');
+}
 
 // ------------------------------------------------------------------ library
 function viewLibrary() {
-  crumbs('Bibliothèque');
+  crumbs('');
   const vis = visibleGames();
   const counts = {};
   vis.forEach(g => counts[g.source] = (counts[g.source] || 0) + 1);
   const favs = vis.filter(g => g.favorite).length;
-  const chips = [['all', 'Tous', vis.length, 'grid'], ['fav', 'Favoris', favs, 'star'], ['recent', 'Récents', recentGames(99).length, 'clock'],
-    ...Object.keys(SOURCES).filter(k => counts[k]).map(k => [k, SOURCES[k], counts[k], k])];
-  return `<div class="page" id="libpage">
+  const chips = [['all', 'Tous', vis.length], ['fav', 'Favoris', favs], ['recent', 'Récents', recentGames(99).length],
+    ...Object.keys(SOURCES).filter(k => counts[k]).map(k => [k, SOURCES[k], counts[k]])];
+  return `<div class="page libpage" id="libpage">
     <div class="lib-head">
-      <h1>Bibliothèque<small>${vis.length} jeux</small></h1>
-      <div class="chips">${chips.map(([k, l, n, i]) => `<button class="fchip ${S.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${ico(i)}${l}<span class="n">${n}</span></button>`).join('')}</div>
-      <div class="search">${ico('search')}<input id="q" placeholder="Rechercher un jeu…" value="${esc(S.q)}" spellcheck="false"></div>
-      <select class="select" id="sort">${[['recent', 'Récents'], ['az', 'A → Z'], ['time', 'Temps de jeu'], ['size', 'Taille']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="lh-row">
+        <h1>Bibliothèque<small>${vis.length}</small></h1>
+        <div class="pills">${chips.map(([k, l, n]) => `<button class="pill-btn ${S.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${l}<span>${n}</span></button>`).join('')}</div>
+      </div>
+      <div class="lh-row">
+        <div class="search">${ico('search')}<input id="q" placeholder="Rechercher…" value="${esc(S.q)}" spellcheck="false"></div>
+        <div class="pills sorts">${[['recent', 'Récents'], ['time', 'Temps'], ['az', 'A–Z'], ['size', 'Taille']].map(([k, l]) => `<button class="pill-btn sm ${S.sort === k ? 'on' : ''}" data-act="sort" data-s="${k}">${l}</button>`).join('')}</div>
+        <div class="grow"></div>
+        <div class="seg2"><button class="${S.layout === 'grid' ? 'on' : ''}" data-act="layout" data-l="grid" data-tip="Grille">${ico('grid')}</button><button class="${S.layout === 'list' ? 'on' : ''}" data-act="layout" data-l="list" data-tip="Liste">${ico('list')}</button></div>
+        <button class="btn-round sm" data-act="addGame" data-tip="Ajouter un jeu">${ico('plus')}</button>
+      </div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div id="grid"></div>
   </div>`;
 }
 function filteredGames() {
@@ -372,47 +528,198 @@ function filteredGames() {
   }[S.sort];
   return list.slice().sort(by);
 }
+function renderGrid() {
+  const el = $('#grid'); if (!el) return;
+  el.className = S.layout === 'list' ? 'glist2' : 'grid';
+  el.innerHTML = S.layout === 'list' ? listHTML() : gridHTML();
+}
 function gridHTML() {
   const list = filteredGames();
-  if (!list.length) return `<div class="empty" style="grid-column:1/-1">${ico('search')}<b>Aucun jeu trouvé</b><span>${S.q ? 'Essaie une autre recherche.' : 'Rien dans cette catégorie.'}</span></div>`;
+  if (!list.length) return emptyLib();
   return list.map((g, i) => {
     const live = S.running[g.id];
     return `<div class="card" style="--i:${i}" data-act="open" data-id="${esc(g.id)}" data-ctx="${esc(g.id)}">
-      <div class="cwrap">${coverHTML(g)}
-      <div class="badges"><span class="badge" title="${SOURCES[g.source]}">${ico(g.source)}</span>${live ? '<span class="badge live"><i></i>EN COURS</span>' : g.favorite ? `<span class="badge star">${ico('star')}</span>` : ''}</div>
+      <div class="cwrap">${coverHTML(g)}<div class="glare"></div>
+      <div class="badges">${live ? '<span class="badge live"><i></i>EN COURS</span>' : '<span></span>'}${g.favorite ? `<span class="badge star">${ico('star')}</span>` : ''}</div>
       <button class="card-play" data-act="play" data-id="${esc(g.id)}">${ico('play')}</button></div>
       <div class="card-title">${esc(g.display)}</div>
-      <div class="card-sub">${g.playtime ? fmtDur(g.playtime) : 'Jamais joué'}${g.size ? ' · ' + fmtSize(g.size) : ''}</div>
+      <div class="card-sub">${SOURCES[g.source] || ''}${g.playtime ? ' · ' + fmtDur(g.playtime) : ''}</div>
     </div>`;
   }).join('');
 }
-
-// ------------------------------------------------------------------ hub
-const TABS = [['stats', 'Statistiques'], ['captures', 'Captures'], ['performance', 'Performance'], ['local', 'Jeux locaux'], ['appearance', 'Apparence'], ['system', 'Système']];
-function viewHub() {
-  crumbs(`Centre<span class="sub">${TABS.find(t => t[0] === S.tab)[1]}</span>`);
-  const body = { stats: tabStats, captures: tabCaptures, performance: tabPerf, local: tabLocal, appearance: tabAppearance, system: tabSystem }[S.tab]();
-  return `<div class="page" id="hub">
-    <div class="hub-head"><div class="tabs"><div class="tab-pill"></div>${TABS.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</div></div>
-    <div id="tabbody">${body}</div></div>`;
+function listHTML() {
+  const list = filteredGames();
+  if (!list.length) return emptyLib();
+  return list.map((g, i) => {
+    const live = S.running[g.id];
+    return `<div class="lrow ${live ? 'live' : ''}" style="--i:${Math.min(i, 24)}" data-act="open" data-id="${esc(g.id)}" data-ctx="${esc(g.id)}">
+      <div class="lic">${coverHTML(g)}</div>
+      <div class="lname"><b>${esc(g.display)}</b><span class="lsrc">${(SOURCES[g.source] || g.source).toUpperCase()}</span>${live ? '<span class="lsrc live">EN COURS</span>' : ''}</div>
+      <span class="lnum">${g.size ? fmtSize(g.size) : '—'}</span>
+      <span class="lnum">${g.playtime ? fmtDur(g.playtime) : '—'}</span>
+      <span class="lfav ${g.favorite ? 'on' : ''}" data-act="fav" data-id="${esc(g.id)}">${ico('star')}</span>
+      <button class="lplay" data-act="play" data-id="${esc(g.id)}">${ico('play')}Jouer</button>
+    </div>`;
+  }).join('');
 }
+function emptyLib() { return `<div class="empty" style="grid-column:1/-1">${ico('search')}<b>Aucun jeu trouvé</b><span>${S.q ? 'Essaie une autre recherche.' : 'Rien dans cette catégorie.'}</span></div>`; }
+
+// 3D tilt + glare on library covers
+let tiltEl = null;
+function onTilt(e) {
+  const c = e.target.closest('.card .cwrap');
+  if (tiltEl && tiltEl !== c) { tiltEl.style.transform = ''; tiltEl = null; }
+  if (!c || !animOn()) return;
+  tiltEl = c;
+  const r = c.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  c.style.transform = `perspective(700px) translateY(-8px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg) scale(1.035)`;
+  c.style.setProperty('--gx', `${((x + .5) * 100).toFixed(1)}%`);
+  c.style.setProperty('--gy', `${((y + .5) * 100).toFixed(1)}%`);
+}
+
+// ------------------------------------------------------------------ captures
+function viewCaptures() {
+  crumbs('');
+  return `<div class="page cappage" id="cappage">
+    <div class="lib-head">
+      <div class="lh-row"><h1>Captures<small id="capcount"></small></h1>
+        <div class="pills">${[['all', 'Tout'], ['vid', 'Clips'], ['img', "Captures d'écran"]].map(([k, l]) => `<button class="pill-btn ${S.capFilter === k ? 'on' : ''}" data-act="capFilter" data-f="${k}">${l}</button>`).join('')}</div>
+        <div class="grow"></div>
+        <button class="btn glass sm" data-act="capRefresh">${ico('refresh')}Actualiser</button>
+        <button class="btn glass sm" data-act="nav" data-view="clips">${ico('film')}Clips légers</button>
+      </div>
+      <div class="lh-row" id="capsrc"></div>
+    </div>
+    <div id="caps"><div class="caps-grid">${Array.from({ length: 8 }, () => '<div class="cap sk"></div>').join('')}</div></div>
+  </div>`;
+}
+async function loadCaptures(force) {
+  if (!S.caps || force) S.caps = await api.ListCaptures() || [];
+  renderCaps();
+}
+function capList() { return (S.caps || []).filter(c => S.capFilter === 'all' || (S.capFilter === 'vid' ? c.video : !c.video)); }
+function capThumb(c) {
+  if (MOCK) return c.thumb || '';
+  return c.video ? '/vthumb?p=' + encodeURIComponent(c.path) : '/thumb?p=' + encodeURIComponent(c.path);
+}
+function renderCaps() {
+  const el = $('#caps'); if (!el) return;
+  const list = capList();
+  $('#capcount').textContent = list.length;
+  const srcs = [...new Set((S.caps || []).map(c => c.source))];
+  $('#capsrc').innerHTML = srcs.map(s => `<button class="chip-src" data-act="capFolder" data-l="${esc(s)}">${ico('folder')}${esc(s)}</button>`).join('');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty">${ico('image')}<b>Aucune capture</b><span>Lumen regroupe les captures Windows (Win + Impr. écran), Xbox Game Bar (Win + Alt + R / Impr.), Steam (F12), NVIDIA, Medal, Outplayed…</span></div>`;
+    return;
+  }
+  const groups = [];
+  list.forEach((c, i) => {
+    const label = fmtAgo(c.time);
+    let gp = groups[groups.length - 1];
+    if (!gp || gp.label !== label) groups.push(gp = { label, items: [] });
+    gp.items.push([c, i]);
+  });
+  let k = 0;
+  el.innerHTML = groups.map(gp => `<div class="cap-day"><h3>${esc(gp.label)}<span>${gp.items.length}</span></h3><div class="caps-grid">${gp.items.map(([c, i]) =>
+    `<button class="cap ${c.video ? 'vid' : ''}" style="--i:${Math.min(k++, 30)}" data-act="lb" data-i="${i}">
+      <div class="ph">${ico(c.video ? 'video' : 'image')}</div>
+      <img src="${capThumb(c)}" loading="lazy" alt="" onload="this.classList.add('ok')" onerror="this.remove()">
+      ${c.video ? `<span class="cap-play">${ico('play')}</span>` : ''}
+      <div class="cap-meta"><b>${esc(c.source)}</b><span>${new Date(c.time * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${fmtSize(c.size)}</span></div>
+    </button>`).join('')}</div></div>`).join('');
+}
+
+// ---- viewer: custom video player + image viewer
+let plTimer = 0;
+function openLightbox(i) {
+  const list = capList(); const c = list[i]; if (!c) return;
+  S.lbIndex = i;
+  const src = MOCK ? c.path : '/file?p=' + encodeURIComponent(c.path);
+  const lb = $('#lightbox');
+  lb.innerHTML = `<div class="lb-top"><div><b>${esc(c.source)}</b><span>${esc(fmtWhen(c.time))} · ${fmtSize(c.size)}</span></div><div class="grow"></div>
+      <button class="btn glass sm" data-act="capReveal">${ico('folder')}Afficher</button><button class="btn glass sm" data-act="capOpen">${ico('link')}Ouvrir</button><button class="btn-round sm" data-act="lbClose">${ico('x')}</button></div>
+    <div class="lb-stage">${c.video
+      ? `<div class="player" id="player"><video id="pv" src="${src}" autoplay playsinline></video>
+          <div class="pl-bar"><button class="pl-b" data-act="plToggle" id="pl-pp">${ico('pause')}</button><button class="pl-b" data-act="plMute" id="pl-mu">${ico('vol')}</button>
+            <span class="pl-t" id="pl-cur">0:00</span><div class="pl-track" id="pl-track"><div class="pl-buf" id="pl-buf"></div><div class="pl-fill" id="pl-fill"><i></i></div><span class="pl-hover" id="pl-hover"></span></div>
+            <span class="pl-t" id="pl-rem">-0:00</span><button class="pl-b" data-act="plFull">${ico('full')}</button></div></div>`
+      : `<img class="lb-media" src="${src}" alt="">`}</div>
+    <button class="nav prev" data-act="lbMove" data-d="-1">${ico('back')}</button><button class="nav next" data-act="lbMove" data-d="1">${ico('next')}</button>`;
+  lb.classList.add('on');
+  if (c.video) bindPlayer();
+}
+function bindPlayer() {
+  const v = $('#pv'), track = $('#pl-track'), pl = $('#player');
+  const upd = () => {
+    if (!v.duration) return;
+    $('#pl-fill').style.width = (v.currentTime / v.duration * 100) + '%';
+    $('#pl-cur').textContent = fmtClock(v.currentTime);
+    $('#pl-rem').textContent = '-' + fmtClock(v.duration - v.currentTime);
+    if (v.buffered.length) $('#pl-buf').style.width = (v.buffered.end(v.buffered.length - 1) / v.duration * 100) + '%';
+  };
+  v.addEventListener('timeupdate', upd); v.addEventListener('loadedmetadata', upd);
+  v.addEventListener('play', () => { $('#pl-pp').innerHTML = ico('pause'); pl.classList.remove('paused'); });
+  v.addEventListener('pause', () => { $('#pl-pp').innerHTML = ico('play'); pl.classList.add('paused'); });
+  v.addEventListener('click', () => v.paused ? v.play() : v.pause());
+  let drag = false;
+  const seek = e => { const r = track.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); if (v.duration) v.currentTime = p * v.duration; upd(); };
+  track.addEventListener('pointerdown', e => { drag = true; track.setPointerCapture(e.pointerId); seek(e); });
+  track.addEventListener('pointermove', e => {
+    const r = track.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const h = $('#pl-hover'); h.style.left = (p * 100) + '%'; h.textContent = fmtClock(p * (v.duration || 0));
+    if (drag) seek(e);
+  });
+  track.addEventListener('pointerup', () => { drag = false; });
+  const wake = () => { pl.classList.add('awake'); clearTimeout(plTimer); plTimer = setTimeout(() => pl.classList.remove('awake'), 2200); };
+  pl.addEventListener('mousemove', wake); wake();
+}
+function stopPlayer() { const v = $('#pv'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } }
+function closeLightbox() { stopPlayer(); const lb = $('#lightbox'); lb.classList.remove('on'); lb.innerHTML = ''; S.lbIndex = -1; }
+
+// ------------------------------------------------------------------ hub (stats + settings)
+const TABS = [['stats', 'Statistiques'], ['performance', 'Performance'], ['local', 'Jeux locaux'], ['appearance', 'Apparence'], ['system', 'Système']];
+const tabBody = tab => ({ stats: tabStats, performance: tabPerf, local: tabLocal, appearance: tabAppearance, system: tabSystem }[tab] || tabStats)();
+function viewHub() {
+  if (!TABS.some(t => t[0] === S.tab)) S.tab = 'stats';
+  crumbs('');
+  return `<div class="page" id="hub">
+    <div class="hub-head"><h1>${S.tab === 'stats' ? 'Statistiques' : 'Réglages'}</h1><div class="tabs"><div class="tab-pill"></div>${TABS.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</div></div>
+    <div id="tabbody">${tabBody(S.tab)}</div></div>`;
+}
+const curPage = () => $('#view').lastElementChild || document;
 function placeTabPill() {
-  const on = $('.tab.on'), pill = $('.tab-pill');
+  const on = $('.tab.on', curPage()), pill = $('.tab-pill', curPage());
   if (!on || !pill) return;
   pill.style.width = on.offsetWidth + 'px';
   pill.style.transform = `translateX(${on.offsetLeft - 4}px)`;
 }
 function switchTab(tab) {
-  const old = $('.tab.on');
+  const old = $('.tab.on', curPage());
   S.tab = tab;
   stopPerfPoll();
-  if (!old) return render();
-  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
-  crumbs(`Centre<span class="sub">${TABS.find(t => t[0] === tab)[1]}</span>`);
-  $('#tabbody').innerHTML = { stats: tabStats, captures: tabCaptures, performance: tabPerf, local: tabLocal, appearance: tabAppearance, system: tabSystem }[tab]();
+  if (!old || !$('#tabbody')) return render();
+  $$('.tab', curPage()).forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+  const h = $('.hub-head h1', curPage()); if (h) h.textContent = tab === 'stats' ? 'Statistiques' : 'Réglages';
+  const body = $('#tabbody');
+  body.innerHTML = tabBody(tab);
+  if (animOn()) { body.classList.remove('tabin'); void body.offsetWidth; body.classList.add('tabin'); }
   placeTabPill(); updateNav();
   if (tab === 'performance') startPerfPoll();
-  if (tab === 'captures') loadCaptures();
+  if (tab === 'stats') countUp(body);
+}
+// numbers that count up when a stats page appears
+function countUp(root = document) {
+  if (!animOn()) return;
+  $$('[data-count]', root).forEach(el => {
+    const to = +el.dataset.count, t0 = performance.now(), fmt = el.dataset.fmt;
+    const step = t => {
+      const p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 3);
+      el.innerHTML = fmt === 'dur' ? durHTML(to * e) : Math.round(to * e).toLocaleString('fr-FR');
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
 }
 
 // ---- stats
@@ -436,7 +743,7 @@ function tabStats() {
   const days7 = Array.from({ length: 7 }, (_, i) => playedBetween(d0 - (6 - i) * 86400, d0 - (5 - i) * 86400, sess));
   const days30 = Array.from({ length: 30 }, (_, i) => playedBetween(d0 - (29 - i) * 86400, d0 - (28 - i) * 86400, sess));
   const top = S.games.filter(g => g.playtime).sort((a, b) => b.playtime - a.playtime);
-  const kpi = (label, val, delta, foot, spark) => `<div class="panel kpi"><div class="label">${label}${delta}</div><div class="value">${durHTML(val)}</div><div class="foot">${foot}</div>${spark}</div>`;
+  const kpi = (label, val, delta, foot, spark) => `<div class="panel kpi"><div class="label">${label}${delta}</div><div class="value" data-count="${val}" data-fmt="dur">${durHTML(val)}</div><div class="foot">${foot}</div>${spark}</div>`;
   return `
   <div class="cols c4">
     ${kpi("Aujourd'hui", today, deltaHTML(today, yest), 'vs hier', sparkHTML(hours))}
@@ -535,39 +842,6 @@ function sessionsHTML() {
   }).join('') || '<div style="color:var(--dim);font-size:13px">Aucune session enregistrée pour l\'instant.</div>'}</div></div>`;
 }
 
-// ---- captures
-function tabCaptures() {
-  return `<div class="panel"><div class="head"><h2>${ico('image', 'width="16" height="16"')}Captures d'écran & clips <small id="capcount"></small></h2>
-    <div style="display:flex;gap:10px"><div class="seg">${[['all', 'Tout'], ['img', 'Images'], ['vid', 'Vidéos']].map(([k, l]) => `<button class="${S.capFilter === k ? 'on' : ''}" data-act="capFilter" data-f="${k}">${l}</button>`).join('')}</div><button class="btn sm" data-act="capRefresh">${ico('refresh')}Actualiser</button><button class="btn sm acc" data-act="nav" data-view="clips">${ico('film')}Clips légers</button></div></div>
-    <div id="capsrc" class="btn-row" style="margin-bottom:14px"></div>
-    <div class="caps" id="caps"><div style="color:var(--dim)">Chargement…</div></div></div>`;
-}
-async function loadCaptures(force) {
-  if (!S.caps || force) S.caps = await api.ListCaptures() || [];
-  renderCaps();
-}
-function capList() { return S.caps.filter(c => S.capFilter === 'all' || (S.capFilter === 'vid' ? c.video : !c.video)); }
-function renderCaps() {
-  const el = $('#caps'); if (!el) return;
-  const list = capList();
-  $('#capcount').textContent = `${list.length} fichier${list.length > 1 ? 's' : ''}`;
-  const srcs = [...new Set(S.caps.map(c => c.source))];
-  $('#capsrc').innerHTML = srcs.map(s => `<button class="btn sm" data-act="capFolder" data-l="${esc(s)}">${ico('folder')}${esc(s)}</button>`).join('');
-  el.innerHTML = list.map((c, i) => `<div class="cap" style="--i:${i}" data-act="lb" data-i="${i}">${c.video ? `<div class="vid">${ico('video')}</div>` : `<img src="${MOCK ? c.path : '/thumb?p=' + encodeURIComponent(c.path)}" loading="lazy" alt="" onload="this.classList.add('ok')">`}<div class="cap-meta"><span>${esc(c.source)}</span><span>${fmtAgo(c.time)}</span></div></div>`).join('') ||
-    `<div class="empty" style="grid-column:1/-1">${ico('image')}<b>Aucune capture</b><span>Lumen regroupe les captures Windows (Win + Impr. écran), Xbox Game Bar (Win + Alt + Impr.), Steam (F12) et NVIDIA.</span></div>`;
-}
-function openLightbox(i) {
-  const list = capList(); const c = list[i]; if (!c) return;
-  S.lbIndex = i;
-  const src = MOCK ? c.path : '/file?p=' + encodeURIComponent(c.path);
-  const lb = $('#lightbox');
-  lb.innerHTML = `${c.video ? `<video class="lb-media" src="${src}" controls autoplay></video>` : `<img class="lb-media" src="${src}" alt="">`}
-    <button class="nav prev" data-act="lbMove" data-d="-1">${ico('back')}</button><button class="nav next" data-act="lbMove" data-d="1">${ico('next')}</button>
-    <button class="icon-btn x" data-act="lbClose">${ico('x')}</button>
-    <div class="lb-bar"><span>${esc(c.name)} · ${fmtWhen(c.time)} · ${fmtSize(c.size)}</span><button class="btn sm" data-act="capOpen">${ico('link')}Ouvrir</button><button class="btn sm" data-act="capReveal">${ico('folder')}Afficher</button></div>`;
-  lb.classList.add('on');
-}
-function closeLightbox() { const lb = $('#lightbox'); lb.classList.remove('on'); lb.innerHTML = ''; S.lbIndex = -1; }
 
 // ---- performance
 function optRow(key, icon, title, desc, disabled) {
@@ -582,6 +856,11 @@ function tabPerf() {
   const s = settings();
   const poll = s.pollSeconds;
   return `
+  <div class="panel gm-panel"><div class="head"><h2>${ico('moon', 'width="16" height="16"')}Mode jeu <small>Lumen ne prend presque plus de RAM pendant tes parties</small></h2><button class="btn sm" data-act="gameModeNow">${ico('moon')}Passer en mode jeu maintenant</button></div>
+    <div class="gm-figs"><div><b>~120 Mo</b><span>Lumen ouvert</span></div><i>${ico('next')}</i><div class="hl"><b>~10 Mo</b><span>en mode jeu</span></div></div>
+    ${optRow('gameMode', 'moon', "Fermer l'interface pendant que tu joues", "Dès que ton jeu tourne, Lumen ferme sa fenêtre et son moteur d'affichage. Il ne reste qu'un petit gardien invisible qui compte ton temps de jeu. Rouvrir Lumen.exe pendant la partie le ramène tout de suite.")}
+    ${optRow('reopenAfterGame', 'refresh', 'Rouvrir Lumen à la fin de la partie', 'Quand tu quittes le jeu, Lumen revient tout seul avec ta session enregistrée.')}
+  </div>
   <div class="perf-hero ${s.perfMode ? 'on' : ''}" id="perfhero"><div class="bolt">${ico('bolt')}</div>
     <div><h2>Mode performance</h2><p>Lumen devient ultra léger : plus de flou, d'animations ni d'arrière-plan animé, détection des jeux ralentie. Pendant que tu joues, les options ci-dessous libèrent la RAM et le CPU pour ton jeu.</p></div>
     <button class="switch ${s.perfMode ? 'on' : ''}" data-act="togglePerf"></button></div>
@@ -672,7 +951,7 @@ function tabSystem() {
   </div>
   <div class="panel"><div class="head"><h2>${ico('info', 'width="16" height="16"')}À propos</h2></div>
     <div style="display:flex;gap:16px;align-items:center"><div style="width:54px;height:54px">${LOGO}</div><div><b style="font-size:16px">Lumen ${esc(S.st.version)}</b><div style="color:var(--dim);font-size:12.5px;margin-top:3px">Launcher de jeux léger · Steam, Epic Games, Riot, Battle.net, Roblox, GOG, Ubisoft, Minecraft et tes .exe</div></div></div>
-    <div style="color:var(--dim);font-size:12.5px;margin-top:14px;line-height:1.6">Raccourcis : <b>Ctrl+F</b> rechercher · <b>Échap</b> retour · <b>Clic droit</b> sur un jeu pour plus d'options · Relancer Lumen.exe ramène la fenêtre.</div>
+    <div style="color:var(--dim);font-size:12.5px;margin-top:14px;line-height:1.6">Raccourcis : <b>Ctrl+K</b> rechercher un jeu ou une action · <b>Échap</b> retour · <b>Clic droit</b> sur un jeu pour plus d'options · Relancer Lumen.exe ramène la fenêtre.</div>
   </div>`;
 }
 
@@ -681,25 +960,45 @@ async function launch(id) {
   const g = S.byId.get(id); if (!g) return;
   if (S.running[id]) return toast(`${g.display} est déjà en cours`, 'play');
   S.launching = id;
-  refreshHeroButton();
-  toast(`Lancement de ${g.display}…`, 'rocket');
+  refreshPlayButtons();
+  showLaunch(g);
   const err = await api.Launch(id);
-  setTimeout(() => { if (S.launching === id) { S.launching = null; refreshHeroButton(); } }, err ? 0 : 6000);
-  if (err) toast(err, 'info');
-  else { g.lastPlayed = now(); renderRail(); }
+  setTimeout(() => { if (S.launching === id) { S.launching = null; refreshPlayButtons(); } }, err ? 0 : 6000);
+  if (err) { hideLaunch(); toast(err, 'info'); }
+  else { g.lastPlayed = now(); renderRail(); renderDock(); }
 }
-function refreshHeroButton() {
-  const b = $('.btn-play'); if (!b) return;
-  const g = S.byId.get(b.dataset.id); if (!g) return;
-  const live = S.running[g.id], loading = S.launching === g.id && !live;
-  b.className = `btn-play ${live ? 'running' : ''} ${loading ? 'loading' : ''}`;
-  b.innerHTML = `${ico(loading ? 'refresh' : 'play')}${live ? 'En cours' : loading ? 'Lancement…' : 'Jouer'}`;
+function refreshPlayButtons() {
+  $$('.btn-play[data-id]').forEach(b => {
+    const g = S.byId.get(b.dataset.id); if (!g) return;
+    const sm = b.classList.contains('sm');
+    b.outerHTML = playBtnHTML(g).replace('btn-play', sm ? 'btn-play sm' : 'btn-play');
+  });
+}
+// full-window launch animation
+let launchTimer = 0;
+function showLaunch(g) {
+  const L = $('#launch');
+  L.innerHTML = `<div class="ln-bg" style="background-image:url('${art(g, 'hero')}')"></div><div class="ln-shade"></div>
+    <div class="ln-mid"><img class="ln-logo" src="${art(g, 'logo')}" alt="" onerror="this.outerHTML='<div class=ln-title>${esc(g.display).replace(/'/g, '&#39;')}</div>'">
+      <div class="ln-bar"><i></i></div><div class="ln-txt" id="ln-txt">Lancement de ${esc(g.display)}…</div></div>`;
+  L.classList.remove('out'); L.classList.add('on');
+  clearTimeout(launchTimer);
+  launchTimer = setTimeout(hideLaunch, settings().gameMode ? 12000 : 5200);
+}
+function hideLaunch() {
+  const L = $('#launch'); if (!L.classList.contains('on')) return;
+  L.classList.add('out');
+  setTimeout(() => { L.classList.remove('on', 'out'); L.innerHTML = ''; }, 500);
 }
 async function toggleFav(id) {
   const g = S.byId.get(id); if (!g) return;
   g.favorite = await api.ToggleFavorite(id);
   toast(g.favorite ? `${g.display} ajouté aux favoris` : `${g.display} retiré des favoris`, 'star');
-  if (S.view === 'library') { $('#grid').innerHTML = gridHTML(); } else if (S.view !== 'hub') render();
+  renderRail();
+  if (S.view === 'library') renderGrid();
+  else if (S.view === 'home' || S.view === 'game') {
+    $$('.btn-text[data-act=fav]').forEach(b => { b.classList.toggle('fav', g.favorite); b.querySelector('span').textContent = g.favorite ? 'Dans tes favoris' : 'Ajouter aux favoris'; });
+  }
 }
 async function rescan() {
   toast('Recherche des jeux…', 'refresh');
@@ -710,7 +1009,7 @@ async function rescan() {
 }
 async function addGame() {
   const id = await api.AddGame();
-  if (id) { toast('Jeu ajouté', 'check'); setState(await api.GetState()); goView('game', { id }); }
+  if (id) { toast('Jeu ajouté', 'check'); setState(await api.GetState()); goView('game', { id, full: true }); }
 }
 function showMenu(id, x, y) {
   const g = S.byId.get(id); if (!g) return;
@@ -720,8 +1019,8 @@ function showMenu(id, x, y) {
     <button data-act="fav" data-id="${esc(id)}">${ico('star')}${g.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button><hr>
     <button data-act="folder" data-id="${esc(id)}">${ico('folder')}Ouvrir le dossier</button>
     <button data-act="art" data-id="${esc(id)}" data-k="cover">${ico('image')}Changer la jaquette</button>
-    <button data-act="art" data-id="${esc(id)}" data-k="hero">${ico('monitor')}Changer l'image de fond</button>
-    ${g.customArt ? `<button data-act="resetArt" data-id="${esc(id)}">${ico('refresh')}Images par défaut</button>` : ''}
+    <button data-act="art" data-id="${esc(id)}" data-k="hero">${ico('monitor')}Changer le fond d'écran</button>
+    ${g.customArt ? `<button data-act="resetArt" data-id="${esc(id)}">${ico('refresh')}Images d'origine</button>` : ''}
     <button data-act="rename" data-id="${esc(id)}">${ico('edit')}Renommer</button><hr>
     ${g.custom ? `<button data-act="remove" data-id="${esc(id)}">${ico('trash')}Retirer de Lumen</button>` : `<button data-act="hide" data-id="${esc(id)}">${ico('eyeoff')}${g.hidden ? 'Afficher' : 'Masquer'}</button>`}`;
   m.classList.add('on');
@@ -746,41 +1045,91 @@ function dialog(title, text, { input, ok = 'OK', danger } = {}) {
   });
 }
 
-let toastN = 0;
 function toast(msg, icon = 'info') {
   const el = document.createElement('div');
-  el.className = 'toast'; el.innerHTML = `${ico(icon)}${esc(msg)}`;
+  el.className = 'toast'; el.innerHTML = `<span class="ti">${ico(icon)}</span>${esc(msg)}`;
   const box = $('#toasts'); box.appendChild(el);
   while (box.children.length > 3) box.firstChild.remove();
-  const n = ++toastN;
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 2600 + (n % 1));
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 2800);
 }
 
+// ------------------------------------------------------------------ spotlight search (Ctrl+K)
+const SP = { q: '', i: 0, list: [] };
+const SP_CMDS = [
+  ['Bibliothèque', 'grid', () => goView('library')], ['Captures', 'image', () => goView('captures')], ['Statistiques', 'chart', () => goView('hub', { tab: 'stats' })],
+  ['Clips légers', 'film', () => goView('clips')], ['Moniteur système', 'activity', () => goView('monitor')], ['Réglages', 'gear', () => goView('hub', { tab: 'performance' })],
+  ['Mode performance', 'bolt', () => ACTIONS.togglePerf()], ['Rescanner les jeux', 'refresh', () => rescan()], ['Ajouter un jeu (.exe)', 'plus', () => addGame()],
+];
+function openSpot() {
+  const el = $('#spot');
+  el.innerHTML = `<div class="spot-box"><div class="spot-in">${ico('search')}<input id="spq" placeholder="Jeu, page ou action…" spellcheck="false" autocomplete="off"><kbd>Échap</kbd></div><div class="spot-list" id="spl"></div>
+    <div class="spot-foot"><span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> jouer / ouvrir</span><span><kbd>Shift</kbd>+<kbd>Entrée</kbd> voir la fiche</span></div></div>`;
+  el.classList.add('on');
+  SP.q = ''; SP.i = 0;
+  renderSpot();
+  $('#spq').focus();
+}
+function closeSpot() { const el = $('#spot'); el.classList.remove('on'); el.innerHTML = ''; }
+function renderSpot() {
+  const q = SP.q.trim().toLowerCase();
+  const games = (q ? visibleGames().filter(g => g.display.toLowerCase().includes(q)).sort((a, b) => a.display.toLowerCase().indexOf(q) - b.display.toLowerCase().indexOf(q) || b.lastPlayed - a.lastPlayed) : recentGames(6)).slice(0, 7);
+  const cmds = SP_CMDS.filter(c => !q || c[0].toLowerCase().includes(q)).slice(0, q ? 4 : 3);
+  SP.list = [...games.map(g => ({ g })), ...cmds.map(c => ({ c }))];
+  SP.i = Math.min(SP.i, Math.max(0, SP.list.length - 1));
+  let k = 0;
+  $('#spl').innerHTML = (games.length ? `<div class="sp-h">${q ? 'Jeux' : 'Récents'}</div>` : '') +
+    games.map(g => `<div class="sp-it ${k === SP.i ? 'on' : ''}" data-k="${k++}">${coverHTML(g)}<div><b>${esc(g.display)}</b><span>${SOURCES[g.source] || ''}${g.playtime ? ' · ' + fmtDur(g.playtime) : ''}</span></div>${S.running[g.id] ? '<em class="live">En cours</em>' : '<em>Jouer ↵</em>'}</div>`).join('') +
+    (cmds.length ? `<div class="sp-h">Actions</div>` : '') +
+    cmds.map(c => `<div class="sp-it cmd ${k === SP.i ? 'on' : ''}" data-k="${k++}"><span class="sp-ic">${ico(c[1])}</span><div><b>${esc(c[0])}</b></div><em>↵</em></div>`).join('') ||
+    `<div class="sp-none">Rien trouvé pour « ${esc(SP.q)} »</div>`;
+}
+function spotRun(k, shift) {
+  const it = SP.list[k]; if (!it) return;
+  closeSpot();
+  if (it.g) shift ? goView('game', { id: it.g.id }) : launch(it.g.id);
+  else it.c[2]();
+}
+
+// ------------------------------------------------------------------ action table
 const ACTIONS = {
   nav: d => goView(d.view, { tab: d.tab }),
   open: d => goView('game', { id: d.id }),
-  back: () => goView(S.prev === 'library' ? 'library' : S.prev === 'hub' ? 'hub' : 'home'),
+  back: () => goView(S.prev === 'library' ? 'library' : S.prev === 'captures' ? 'captures' : S.prev === 'hub' ? 'hub' : 'home'),
   play: d => launch(d.id),
   fav: d => toggleFav(d.id),
   folder: async d => { const e = await api.OpenGameFolder(d.id); if (e) toast(e); },
   menu: (d, el) => { const r = el.getBoundingClientRect(); showMenu(d.id, r.left, r.bottom + 8); },
-  filter: d => { S.filter = d.f; $$('.fchip').forEach(c => c.classList.toggle('on', c.dataset.f === d.f)); $('#grid').innerHTML = gridHTML(); },
+  filter: d => { S.filter = d.f; $$('[data-act=filter]').forEach(c => c.classList.toggle('on', c.dataset.f === d.f)); renderGrid(); },
+  sort: d => { S.sort = d.s; $$('[data-act=sort]').forEach(c => c.classList.toggle('on', c.dataset.s === d.s)); renderGrid(); },
+  layout: d => { S.layout = d.l; localStorage.setItem('lumen.layout', d.l); $$('[data-act=layout]').forEach(c => c.classList.toggle('on', c.dataset.l === d.l)); renderGrid(); },
   tab: d => switchTab(d.tab),
   period: d => { S.period = d.p; switchTab('stats'); },
+  toDetails: () => { const p = $('#hero'), d = $('#details'); if (p && d) p.scrollTo({ top: d.offsetTop - 70, behavior: animOn() ? 'smooth' : 'auto' }); },
+  spot: () => openSpot(),
+  wall: async (d, el) => {
+    el.classList.add('busy');
+    const ok = await api.SetWallpaper(d.id, d.u);
+    el.classList.remove('busy');
+    if (!ok) return;
+    setState(await api.GetState());
+    const g = S.byId.get(d.id);
+    if (g && heroGame()?.id === g.id) setWall(g, false);
+    $$('[data-act=wall]').forEach(b => b.classList.toggle('picked', b.dataset.u === d.u));
+    toast("Fond d'écran mis à jour", 'image');
+  },
+  wallReset: async d => { await api.ResetWallpaper(d.id); setState(await api.GetState()); const g = S.byId.get(d.id); if (g) setWall(g, false); $$('[data-act=wall]').forEach(b => b.classList.remove('picked')); toast("Fond d'écran d'origine", 'refresh'); },
   togglePerf: async () => {
     const on = !settings().perfMode;
     await saveSettings({ perfMode: on });
     const b = $('#perf-btn'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
     toast(on ? 'Mode performance activé ⚡' : 'Mode performance désactivé', 'bolt');
-    if (on) { $$('#ambient .amb').forEach(a => a.classList.remove('on')); ambCur = ''; }
-    if (S.view === 'hub' && (S.tab === 'performance' || S.tab === 'appearance')) switchTab(S.tab); else if (!on) render();
+    if (S.view === 'hub' && (S.tab === 'performance' || S.tab === 'appearance')) switchTab(S.tab);
   },
   set: async (d, el) => {
     const v = !settings()[d.k];
     el.classList.toggle('on', v);
     await saveSettings({ [d.k]: v });
     if (d.k === 'topbarStats') updateTopStats();
-    if (d.k === 'ambient' || d.k === 'animations') { ambCur = ''; setAmbient(featured()); }
   },
   poll: d => { saveSettings({ pollSeconds: +d.v }); $$('[data-act=poll]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
   cardSize: d => { saveSettings({ cardSize: d.v }); $$('[data-act=cardSize]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
@@ -827,16 +1176,20 @@ const ACTIONS = {
   clipRetry: async () => { renderClips(await api.RetryFFmpeg()); },
   capFolder: d => api.OpenCaptureFolder(d.l),
   lb: d => openLightbox(+d.i),
-  lbMove: d => { const n = capList().length; if (n) openLightbox((S.lbIndex + +d.d + n) % n); },
+  lbMove: d => { const n = capList().length; if (n) { stopPlayer(); openLightbox((S.lbIndex + +d.d + n) % n); } },
   lbClose: () => closeLightbox(),
   capOpen: () => { const c = capList()[S.lbIndex]; if (c) api.OpenCapture(c.path); },
   capReveal: () => { const c = capList()[S.lbIndex]; if (c) api.RevealCapture(c.path); },
+  plToggle: () => { const v = $('#pv'); if (v) v.paused ? v.play() : v.pause(); },
+  plMute: () => { const v = $('#pv'); if (!v) return; v.muted = !v.muted; $('#pl-mu').innerHTML = ico(v.muted ? 'mute' : 'vol'); },
+  plFull: () => { const p = $('#player'); if (!p) return; document.fullscreenElement ? document.exitFullscreen() : p.requestFullscreen && p.requestFullscreen(); },
   dataFolder: () => api.OpenDataFolder(),
   clearArt: async () => { await api.ClearArtCache(); setState(await api.GetState()); toast('Cache vidé', 'trash'); },
   resetStats: async () => {
     if (!await dialog('Réinitialiser les statistiques ?', 'Toutes les sessions enregistrées par Lumen seront effacées.', { ok: 'Tout effacer', danger: true })) return;
     await api.ResetStats(); setState(await api.GetState()); toast('Statistiques réinitialisées', 'trash');
   },
+  gameModeNow: async () => { if (!Object.keys(S.running).length) return toast('Aucun jeu en cours', 'gamepad'); if (!await api.EnterGameMode()) toast('Impossible de passer en mode jeu', 'info'); },
   winMin: () => rt.WindowMinimise(),
   winMax: () => rt.WindowToggleMaximise(),
   winClose: () => rt.Quit(),
@@ -876,15 +1229,14 @@ function setChart(id, vals, max) {
 }
 
 function viewMonitor() {
-  crumbs(`Moniteur système<span class="sub">${MTABS.find(t => t[0] === MON.tab)[1]}</span>`);
-  return `<div class="page" id="hub"><div class="hub-head"><div class="tabs"><div class="tab-pill"></div>${MTABS.map(([k, l]) => `<button class="tab ${MON.tab === k ? 'on' : ''}" data-act="mtab" data-tab="${k}">${l}</button>`).join('')}</div>
+  crumbs('');
+  return `<div class="page" id="hub"><div class="hub-head"><h1>Moniteur</h1><div class="tabs"><div class="tab-pill"></div>${MTABS.map(([k, l]) => `<button class="tab ${MON.tab === k ? 'on' : ''}" data-act="mtab" data-tab="${k}">${l}</button>`).join('')}</div>
     <span class="live-dot"><i></i>En direct</span></div><div id="tabbody">${monBody()}</div></div>`;
 }
 function monBody() { return { overview: monOverview, processes: monProcesses, startup: monStartup, cleanup: monCleanup }[MON.tab](); }
 function switchMonTab(tab) {
   MON.tab = tab; MON.shown = false;
-  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
-  crumbs(`Moniteur système<span class="sub">${MTABS.find(t => t[0] === tab)[1]}</span>`);
+  $$('.tab', curPage()).forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
   $('#tabbody').innerHTML = monBody();
   placeTabPill(); startMon();
 }
@@ -1142,36 +1494,58 @@ ACTIONS.reveal = d => api.RevealProcess(d.key);
 function bindEvents() {
   document.addEventListener('click', e => {
     if (!e.target.closest('#ctx')) closeMenu();
+    const sp = e.target.closest('.sp-it');
+    if (sp) return spotRun(+sp.dataset.k, e.shiftKey);
+    if (e.target.id === 'spot') return closeSpot();
     const el = e.target.closest('[data-act]');
     if (!el || el.closest('#modal')) return;
     if (el.closest('#ctx')) closeMenu();
     const fn = ACTIONS[el.dataset.act];
-    if (fn) { e.preventDefault(); fn(el.dataset, el); }
+    if (fn) { e.preventDefault(); e.stopPropagation(); fn(el.dataset, el); }
+  });
+  // press ripple on main buttons
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.btn-play,.btn,.pill-btn,.lplay');
+    if (!b || !animOn()) return;
+    const r = b.getBoundingClientRect(), s = document.createElement('i');
+    s.className = 'ripple'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
+    b.appendChild(s); setTimeout(() => s.remove(), 650);
   });
   document.addEventListener('contextmenu', e => {
-    const c = e.target.closest('[data-ctx],.bubble,.mini,.rowc[data-id]');
+    const c = e.target.closest('[data-ctx],.bubble,.dk,.rowc[data-id]');
     e.preventDefault();
     if (c) showMenu(c.dataset.ctx || c.dataset.id, e.clientX, e.clientY);
   });
   document.addEventListener('input', e => {
-    if (e.target.id === 'q') { S.q = e.target.value; $('#grid').innerHTML = gridHTML(); }
+    if (e.target.id === 'q') { S.q = e.target.value; renderGrid(); }
+    if (e.target.id === 'spq') { SP.q = e.target.value; SP.i = 0; renderSpot(); }
     if (e.target.id === 'ambrange') saveSettings({ ambientStrength: +e.target.value });
     if (e.target.id === 'accentpick') saveSettings({ accent: e.target.value });
   });
-  document.addEventListener('change', e => { if (e.target.id === 'sort') { S.sort = e.target.value; $('#grid').innerHTML = gridHTML(); } });
   document.addEventListener('keydown', e => {
+    const spotOn = $('#spot').classList.contains('on');
+    if (spotOn) {
+      if (e.key === 'Escape') return closeSpot();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); SP.i = (SP.i + (e.key === 'ArrowDown' ? 1 : -1) + SP.list.length) % Math.max(1, SP.list.length); renderSpot(); $('.sp-it.on')?.scrollIntoView({ block: 'nearest' }); return; }
+      if (e.key === 'Enter') { e.preventDefault(); return spotRun(SP.i, e.shiftKey); }
+      return;
+    }
+    const lbOn = $('#lightbox').classList.contains('on');
     if (e.key === 'Escape') {
-      if ($('#lightbox').classList.contains('on')) return closeLightbox();
+      if (lbOn) return closeLightbox();
       if ($('#ctx').classList.contains('on')) return closeMenu();
       if (S.view === 'game') return ACTIONS.back();
     }
-    if ($('#lightbox').classList.contains('on') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return ACTIONS.lbMove({ d: e.key === 'ArrowRight' ? 1 : -1 });
-    if ((e.ctrlKey && e.key.toLowerCase() === 'f') || (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName))) {
-      e.preventDefault();
-      if (S.view !== 'library') goView('library');
-      $('#q').focus();
+    if (lbOn) {
+      const v = $('#pv');
+      if (v && e.key === ' ') { e.preventDefault(); return ACTIONS.plToggle(); }
+      if (v && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.shiftKey) { v.currentTime += e.key === 'ArrowRight' ? 5 : -5; return; }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') return ACTIONS.lbMove({ d: e.key === 'ArrowRight' ? 1 : -1 });
+      return;
     }
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && S.view === 'library' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$('#modal').classList.contains('on')) $('#q').focus();
+    const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if ((e.ctrlKey && (e.key.toLowerCase() === 'k' || e.key.toLowerCase() === 'f')) || (e.key === '/' && !typing)) { e.preventDefault(); return openSpot(); }
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && S.view === 'library' && !typing && !$('#modal').classList.contains('on')) $('#q').focus();
   });
   // tooltips
   const tip = $('#tip');
@@ -1180,26 +1554,38 @@ function bindEvents() {
     if (!el) { tip.classList.remove('on'); return; }
     tip.textContent = el.dataset.tip;
     const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
-    const side = el.closest('#sidebar') ? 'right' : el.closest('#rail') ? 'left' : 'top';
+    const side = el.closest('#sidebar') ? 'right' : el.closest('#rail') ? 'left' : el.closest('#topbar') ? 'bottom' : 'top';
     let x, y;
     if (side === 'right') { x = r.right + 12; y = r.top + r.height / 2 - tr.height / 2; }
     else if (side === 'left') { x = r.left - tr.width - 12; y = r.top + r.height / 2 - tr.height / 2; }
+    else if (side === 'bottom') { x = r.left + r.width / 2 - tr.width / 2; y = r.bottom + 10; }
     else { x = r.left + r.width / 2 - tr.width / 2; y = r.top - tr.height - 8; }
     tip.style.left = Math.max(6, Math.min(x, innerWidth - tr.width - 6)) + 'px';
     tip.style.top = Math.max(6, y) + 'px';
     tip.classList.add('on');
   });
-  // ambient follows hovered card in the library (debounced)
+  // wallpaper follows the hovered game in the library (debounced)
   let hov;
   document.addEventListener('mouseover', e => {
-    const c = e.target.closest('.card');
+    if (S.view !== 'library') return;
+    const c = e.target.closest('.card,.lrow');
     if (!c) return;
     clearTimeout(hov);
-    hov = setTimeout(() => setAmbient(S.byId.get(c.dataset.id)), 260);
+    hov = setTimeout(() => setWall(S.byId.get(c.dataset.id), true), 280);
   });
-  window.addEventListener('resize', () => placeTabPill());
+  document.addEventListener('mousemove', onTilt, { passive: true });
+  const dock = $('#dock');
+  dock.addEventListener('mousemove', dockMagnify, { passive: true });
+  dock.addEventListener('mouseleave', dockReset);
+  window.addEventListener('resize', () => { placeTabPill(); updateNav(); });
   // Lumen in the background (game running, other window focused): freeze every animation so it costs ~0 % CPU/GPU.
-  const setIdle = () => document.documentElement.classList.toggle('idle', document.hidden || !document.hasFocus());
+  let gmTimer = 0;
+  const setIdle = () => {
+    document.documentElement.classList.toggle('idle', document.hidden || !document.hasFocus());
+    // minimised during a game: switch to the 10 Mo watcher
+    clearTimeout(gmTimer);
+    if (document.hidden && settings().gameMode && Object.keys(S.running).length) gmTimer = setTimeout(() => { if (document.hidden && Object.keys(S.running).length) api.EnterGameMode(); }, 20000);
+  };
   window.addEventListener('blur', setIdle); window.addEventListener('focus', setIdle);
   document.addEventListener('visibilitychange', setIdle); setIdle();
   // live counters, paused while the window is hidden
@@ -1212,17 +1598,29 @@ function bindEvents() {
     const keepSettings = S.st && S.st.settings;
     setState(st);
     if (keepSettings) S.st.settings = keepSettings;
-    if (S.view === 'library') $('#grid').innerHTML = gridHTML();
-    else if (S.view !== 'monitor' && !(S.view === 'hub' && ['appearance', 'system', 'performance'].includes(S.tab))) render();
-    renderRail();
+    if (S.view === 'library') renderGrid();
+    else if (S.view === 'home' && !S.heroId) { /* keep the hero still: no flicker while art loads */ }
+    renderRail(); renderDock();
   });
   rt.EventsOn('running', running => {
     const before = Object.keys(S.running);
     S.running = running || {};
-    for (const id of Object.keys(S.running)) if (!before.includes(id)) { const g = S.byId.get(id); if (g) { toast(`${g.display} est lancé — bon jeu !`, 'play'); g.lastPlayed = now(); } if (S.launching === id) S.launching = null; }
+    for (const id of Object.keys(S.running)) if (!before.includes(id)) {
+      const g = S.byId.get(id);
+      if (g) { toast(`${g.display} est lancé — bon jeu !`, 'play'); g.lastPlayed = now(); }
+      if (S.launching === id) S.launching = null;
+      const t = $('#ln-txt'); if (t && g) t.textContent = settings().gameMode ? `${g.display} est lancé · Lumen passe en mode jeu…` : `${g.display} est lancé — bon jeu !`;
+    }
     for (const id of before) if (!S.running[id]) { const g = S.byId.get(id); if (g) toast(`Session de ${g.display} terminée`, 'clock'); }
-    renderRail(); renderNowPlaying(); refreshHeroButton();
-    if (S.view === 'library') $('#grid').innerHTML = gridHTML();
+    renderRail(); renderNowPlaying(); renderDock(); refreshPlayButtons();
+    if (S.view === 'library') renderGrid();
+  });
+  rt.EventsOn('gamemode', () => {
+    const L = $('#launch');
+    clearTimeout(launchTimer);
+    if (!L.classList.contains('on')) { L.innerHTML = '<div class="ln-shade"></div>'; L.classList.add('on'); }
+    L.insertAdjacentHTML('beforeend', `<div class="gm">${ico('moon')}<b>Mode jeu</b><span>Lumen se met en veille (≈ 10 Mo de RAM)<br>et revient quand tu quittes le jeu.</span></div>`);
+    L.classList.add('gmode');
   });
   rt.EventsOn('toast', m => toast(m));
 }
@@ -1235,20 +1633,19 @@ function bindEvents() {
   bindEvents();
   render();
   updateTopStats();
-  setTimeout(() => $('#splash').classList.add('gone'), MOCK ? 50 : 350);
+  setTimeout(() => { $('#splash').classList.add('gone'); document.documentElement.classList.add('ready'); }, MOCK ? 60 : 650);
   if (!MOCK && api.TourMode && await api.TourMode()) runTour();
 })();
-
 
 
 // ------------------------------------------------------------------ clips légers
 const CL = { timer: 0, st: null, cache: {} };
 const CLQ = [['light', 'Léger', 'Le plus petit possible'], ['balanced', 'Équilibré', 'Quasi identique, -85 % environ'], ['beautiful', 'Beau', 'Image au top, un peu plus lourd']];
 function viewClips() {
-  crumbs(`Clips légers<span class="sub">Tes clips prennent moins de place</span>`);
+  crumbs('');
   CL.cache = {};
   const s = settings();
-  return `<div class="page" id="clips">
+  return `<div class="page" id="clips"><div class="hub-head"><h1>Clips légers</h1><span class="pill">Tes clips prennent jusqu'à 90 % de place en moins</span></div>
     <div class="panel clip-hero" id="cl-hero"></div>
     <div class="panel clip-prog" id="cl-prog" hidden></div>
     <div class="clip-grid">
@@ -1320,11 +1717,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function waitImgs(ms = 8000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    const imgs = [...document.querySelectorAll('#view img, #rail img, #ambient img')].filter(i => i.getBoundingClientRect().top < innerHeight);
+    const imgs = [...document.querySelectorAll('#view img, #rail img, #dock img')].filter(i => i.getBoundingClientRect().top < innerHeight);
     if (imgs.every(i => i.complete)) break;
     await sleep(250);
   }
-  await sleep(900);
+  await sleep(1100);
 }
 async function runTour() {
   const shot = async (name, wait = 0) => { if (wait) await sleep(wait); await waitImgs(); api.TourLog('shot ' + name); await api.TourShot(name); };
@@ -1336,46 +1733,39 @@ async function runTour() {
   // warm the art cache: library first, then wait for downloads
   goView('library'); await sleep(12000); goView('home'); await sleep(4000);
   const id = n => (S.games.find(g => g.display === n) || S.games[0] || {}).id;
-  await step('01-accueil', () => goView('home'), 1500);
-  await step('02-bibliotheque', () => goView('library'), 1500);
-  await step('03-bibliotheque-defilee', () => { $('#view .page').scrollTop = 520; }, 800);
-  await step('04-recherche', () => { const q = $('#q'); q.value = 're'; q.dispatchEvent(new Event('input', { bubbles: true })); }, 800);
-  S.q = '';
-  await step('05-jeu-elden-ring', () => goView('game', { id: id('ELDEN RING') }), 1500);
-  await step('06-jeu-hades-2', () => goView('game', { id: id('Hades II') }), 1500);
-  await step('07-jeu-cyberpunk', () => goView('game', { id: id('Cyberpunk 2077') }), 1500);
-  await step('08-menu-clic-droit', async () => { goView('library'); await sleep(1500); const c = $('#grid [data-id]'); const r = c.getBoundingClientRect(); showMenu(c.dataset.id, r.left + r.width * .6, r.top + 60); }, 600);
-  $('#ctx').classList.remove('on'); $('#ctx').style.display = '';
-  await step('09-statistiques', () => goView('hub', { tab: 'stats' }), 1500);
-  await step('10-statistiques-bas', () => { $('#view .page').scrollTop = 99999; }, 800);
-  await step('11-captures', () => goView('hub', { tab: 'captures' }), 1500);
-  await step('12-jeux-locaux', () => goView('hub', { tab: 'local' }), 1500);
-  await step('13-moniteur', async () => { MON.tab = 'overview'; goView('monitor'); await sleep(9000); }, 0);
-  await step('14-moniteur-programmes', async () => { switchMonTab('processes'); await sleep(6000); }, 0);
-  await step('15-moniteur-programmes-bas', () => { $('#view .page').scrollTop = 700; }, 800);
-  await step('16-moniteur-demarrage', async () => { switchMonTab('startup'); await sleep(3000); }, 0);
-  await step('17-moniteur-nettoyage', async () => { switchMonTab('cleanup'); await sleep(8000); }, 0);
-  await step('18-performance', async () => { goView('hub', { tab: 'performance' }); await sleep(4000); }, 0);
-  await step('19-apparence', () => goView('hub', { tab: 'appearance' }), 1200);
-  await step('20-systeme', () => goView('hub', { tab: 'system' }), 1200);
-  await step('21-mode-performance', async () => { await saveSettings({ perfMode: true }); goView('home'); }, 1500);
-  await step('22-mode-performance-biblio', () => goView('library'), 1200);
+  await step('01-accueil', () => goView('home'), 1800);
+  await step('02-jeu-peak', () => goView('game', { id: id('PEAK') }), 2200);
+  await step('03-jeu-peak-details', () => ACTIONS.toDetails(), 2600);
+  await step('04-fond-change', async () => { const b = $('#dt-shots [data-act=wall]'); if (b) await ACTIONS.wall(b.dataset, b); $('#hero').scrollTo({ top: 0 }); }, 2500);
+  await step('05-jeu-elden-ring', () => goView('game', { id: id('ELDEN RING') }), 2000);
+  await step('06-jeu-cyberpunk', () => goView('game', { id: id('Cyberpunk 2077') }), 2000);
+  await step('07-bibliotheque', () => goView('library'), 1800);
+  await step('08-bibliotheque-liste', () => ACTIONS.layout({ l: 'list' }), 1500);
+  await step('09-recherche-ctrl-k', () => { openSpot(); const q = $('#spq'); q.value = 're'; q.dispatchEvent(new Event('input', { bubbles: true })); }, 800);
+  closeSpot(); ACTIONS.layout({ l: 'grid' });
+  await step('10-menu-clic-droit', async () => { goView('library'); await sleep(1500); const c = $('#grid [data-id]'); const r = c.getBoundingClientRect(); showMenu(c.dataset.id, r.left + r.width * .6, r.top + 60); }, 600);
+  closeMenu();
+  await step('11-statistiques', () => goView('hub', { tab: 'stats' }), 1800);
+  await step('12-captures', () => goView('captures'), 3500);
+  await step('13-lecteur-video', async () => { const v = $('#caps .cap.vid'); if (v) ACTIONS.lb(v.dataset); await sleep(2500); }, 0);
+  closeLightbox();
+  await step('14-moniteur', async () => { MON.tab = 'overview'; goView('monitor'); await sleep(8000); }, 0);
+  await step('15-moniteur-programmes', async () => { switchMonTab('processes'); await sleep(5000); }, 0);
+  await step('16-reglages-performance', async () => { goView('hub', { tab: 'performance' }); await sleep(3000); }, 0);
+  await step('17-apparence', () => goView('hub', { tab: 'appearance' }), 1200);
+  await step('18-jeux-locaux', () => goView('hub', { tab: 'local' }), 1200);
+  await step('19-mode-performance', async () => { await saveSettings({ perfMode: true }); goView('home'); }, 1500);
   await saveSettings({ perfMode: false });
-  await step('23-couleur-verte', async () => { await saveSettings({ accent: '#22c55e' }); goView('game', { id: id('Hollow Knight') }); }, 1500);
-  await step('24-couleur-rose-grandes-jaquettes', async () => { await saveSettings({ accent: '#ec4899', cardSize: 'l' }); goView('library'); }, 1500);
-  await step('25-petites-jaquettes', async () => { await saveSettings({ accent: '#38bdf8', cardSize: 's' }); goView('library'); }, 1500);
-  await saveSettings({ accent: '#8b5cf6', cardSize: 'm' });
-  await step('26-clips-legers', async () => { goView('clips'); await sleep(1500); api.TourLog('clips avant ' + JSON.stringify(await api.GetClips())); await api.CompressAllClips(); await sleep(7000); }, 0);
+  await step('20-clips-legers', async () => { goView('clips'); await sleep(1500); await api.CompressAllClips(); await sleep(6000); }, 0);
   for (let i = 0; i < 300; i++) { const st = await api.GetClips(); if (!st.bulkActive && !st.current && !st.queue) break; await sleep(1000); }
-  await step('27-clips-termine', async () => { await clipsTick(); }, 1500);
-  api.TourLog('clips après ' + JSON.stringify(await api.GetClips()));
-  await step('28-captures-raccourci', () => goView('hub', { tab: 'captures' }), 1500);
-  await step('29-dialogue', () => { dialog('Renommer', 'Nouveau nom affiché pour ce jeu :', { input: 'Baldur\'s Gate 3', ok: 'Renommer' }); }, 800);
-  $('#modal').classList.remove('on');
+  await step('21-clips-termine', async () => { await clipsTick(); }, 1500);
+  await step('22-lancement', async () => { showLaunch(S.byId.get(id('Hollow Knight'))); await sleep(1400); }, 0);
+  hideLaunch(); await sleep(600);
   goView('home');
   api.TourLog('done'); api.TourDone();
 }
 
+// ------------------------------------------------------------------ browser preview (not used in the app)
 // ------------------------------------------------------------------ browser preview (not used in the app)
 function mockArt(g, kind) {
   if (!g.steamAppId) return 'data:,';
@@ -1411,6 +1801,10 @@ function mockClips() {
   return { ffmpeg: 'C:\\ffmpeg\\bin\\ffmpeg.exe', encoder: 'av1_nvenc', encLabel: 'AV1 · NVIDIA', queue: 21, paused: '', current: { name: 'VALORANT_12-09-2026_23-02-41.mp4', pct: 63 }, bulkActive: true, bulkTotal: 37, bulkDone: 15, bulkSaved: 4.6e9, saved: 18.3e9, count: 142, lastError: '', recent,
     folders: [f('Overwolf\\Outplayed', 'Outplayed'), f('NVIDIA', 'NVIDIA'), f('Medal', 'Medal'), f('SteelSeries Moments', 'SteelSeries Moments', false), f('Discord Clips', 'Discord'), f('Captures', 'Captures Windows'), { path: 'D:\\Clips', label: 'Clips', exists: true, extra: true }] };
 }
+function mockCaps() {
+  const t = Math.floor(Date.now() / 1000);
+  return [1245620, 1091500, 730, 1086940, 367520, 1145350, 3527290, 648800, 1172470].map((a, i) => ({ path: `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${a}/library_hero.jpg`, thumb: `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${a}/header.jpg`, name: 'capture' + i + '.png', source: ['Medal', 'Outplayed', 'NVIDIA', 'Xbox Game Bar'][i % 4], time: t - i * 30000, size: 3e6 + i * 4e6, video: i % 3 === 0 }));
+}
 function makeMock() {
   const list = [
     [2357570, 'Overwatch 2', 'steam', 52e9], [1091500, 'Cyberpunk 2077', 'steam', 70e9], [1551360, 'Forza Horizon 5', 'steam', 110e9],
@@ -1437,7 +1831,7 @@ function makeMock() {
   sessions.sort((a, b) => a.s - b.s);
   for (const s of sessions) { const g = games.find(x => x.id === s.g); g.playtime += s.e - s.s; g.lastPlayed = Math.max(g.lastPlayed, s.e); }
   games[3].playtime += 400 * 3600;
-  const settings = { clipsAuto: true, clipQuality: 'balanced', clipKeepOriginals: false, clipFolders: [], perfMode: false, animations: true, blur: true, ambient: true, ambientStrength: 70, accent: '#8b5cf6', cardSize: 'm', minimizeOnLaunch: true, trimOnLaunch: true, lowerSelf: true, pollSeconds: 5, onlineArt: true, steamGridDbKey: '' };
+  const settings = { clipsAuto: true, clipQuality: 'balanced', clipKeepOriginals: false, clipFolders: [], perfMode: false, animations: true, blur: true, ambient: true, ambientStrength: 70, accent: '#8b5cf6', cardSize: 'm', minimizeOnLaunch: true, trimOnLaunch: true, lowerSelf: true, pollSeconds: 5, onlineArt: true, steamGridDbKey: '', gameMode: true, reopenAfterGame: true };
   const state = { games, sessions, settings, running: { [games[0].id]: t - 2520 }, platform: 'mock', version: '1.0.0', dataDir: 'C:\\Users\\toi\\AppData\\Roaming\\Lumen',
     sources: [['steam', 'Steam', 16], ['epic', 'Epic Games', 2], ['riot', 'Riot Games', 2], ['roblox', 'Roblox', 1], ['battlenet', 'Battle.net', 0], ['gog', 'GOG Galaxy', 0], ['ubisoft', 'Ubisoft Connect', 0], ['minecraft', 'Minecraft', 1]].map(([id, name, count]) => ({ id, name, count, found: count > 0, path: '' })) };
   const ok = async v => v;
@@ -1450,6 +1844,8 @@ function makeMock() {
     GetStartupItems: () => ok([['Discord', 'Discord', 1], ['Steam', 'Steam', 1], ['Microsoft OneDrive', 'OneDrive', 1], ['Spotify', 'Spotify', 0], ['Microsoft Teams', 'com.squirrel.Teams.Teams', 1], ['Epic Games Launcher', 'EpicGamesLauncher', 1], ['NVIDIA Broadcast', 'NvBroadcast', 0]].map(([name, entry, en], i) => ({ id: 'hkcu|' + entry, name, entry, command: `"C:\\Users\\toi\\AppData\\Local\\${entry}\\${entry}.exe" --processStart --minimized`, path: '', location: i % 3 ? 'Utilisateur' : 'Tous les utilisateurs', enabled: !!en }))),
     SetStartupItem: () => ok(''), GetCleanup: () => ok([{ id: 'temp', name: 'Fichiers temporaires', desc: 'Fichiers laissés par Windows et les programmes (plus d\'une heure).', size: 3.4e9, count: 18234 }, { id: 'recycle', name: 'Corbeille', desc: 'Vide la corbeille de tous les disques.', size: 1.2e9, count: 41 }, { id: 'crash', name: 'Rapports de plantage', desc: 'Rapports d\'erreurs Windows et fichiers de crash des jeux.', size: 6.1e8, count: 87 }, { id: 'dx', name: 'Cache des shaders', desc: 'À vider seulement si un jeu a des bugs graphiques : il sera reconstruit.', size: 2.2e9, count: 902 }]), Clean: () => ok(1.2e9),
     GetClips: () => ok(mockClips()), CompressAllClips: () => ok(37), CancelClips: ok, AddClipFolder: () => ok(''), RemoveClipFolder: ok, OpenClipFolder: ok, RetryFFmpeg: () => ok(mockClips()),
-    ListCaptures: () => ok([]), OpenCapture: ok, RevealCapture: ok, OpenCaptureFolder: ok,
+    ListCaptures: () => ok(mockCaps()),
+    GetDetails: async id => { const g = games.find(x => x.id === id); const a = g && g.steamAppId; await new Promise(r => setTimeout(r, 300)); return a ? { appId: a, about: 'Un jeu génial que tu adores. La vraie description vient de la page Steam du jeu, en français, et elle est gardée en cache.', developers: ['Studio Exemple'], publishers: ['Éditeur Exemple'], release: '12 juin 2025', genres: ['Action', 'Aventure', 'Indé'], shots: [1245620, 1091500, 1086940, 367520, 1145350, 3527290, 648800, 730].map(x => ({ thumb: `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${x}/header.jpg`, full: `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${x}/library_hero.jpg` })) } : {}; },
+    SetWallpaper: () => ok(true), ResetWallpaper: ok, EnterGameMode: () => ok(false), OpenCapture: ok, RevealCapture: ok, OpenCaptureFolder: ok,
   };
 }

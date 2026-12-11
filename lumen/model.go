@@ -58,6 +58,9 @@ type Settings struct {
 	ClipQuality       string   `json:"clipQuality"` // light | balanced | beautiful
 	ClipKeepOriginals bool     `json:"clipKeepOriginals"`
 	ClipFolders       []string `json:"clipFolders"` // extra folders added by the user
+	// Mode jeu : l'interface se ferme pendant la partie, un gardien de ~10 Mo compte le temps de jeu.
+	GameMode        bool `json:"gameMode"`
+	ReopenAfterGame bool `json:"reopenAfterGame"`
 }
 
 func defaultSettings() Settings {
@@ -76,6 +79,8 @@ func defaultSettings() Settings {
 		OnlineArt:        true,
 		ClipsAuto:        true,
 		ClipQuality:      "balanced",
+		GameMode:         true,
+		ReopenAfterGame:  true,
 	}
 }
 
@@ -99,8 +104,11 @@ type Data struct {
 	LastLaunch  map[string]int64     `json:"lastLaunch"`
 	SizeCache   map[string]sizeEntry `json:"sizeCache"`
 	// Active sessions checkpoint, so a crash does not lose play time.
-	Active        map[string]Session `json:"active"`
-	PrevPowerPlan string             `json:"prevPowerPlan,omitempty"`
+	Active map[string]Session `json:"active"`
+	// Games still running when the interface handed over to the light watcher (or back): id -> start.
+	Handoff       map[string]int64 `json:"handoff"`
+	HandoffAt     int64            `json:"handoffAt"`
+	PrevPowerPlan string           `json:"prevPowerPlan,omitempty"`
 	// Clips légers: every processed file (lower-case path), so nothing is compressed twice.
 	ClipsDone     map[string]ClipRecord `json:"clipsDone"`
 	ClipsBaseline int64                 `json:"clipsBaseline"`
@@ -110,9 +118,10 @@ type Data struct {
 }
 
 type Store struct {
-	mu   sync.Mutex
-	path string
-	D    Data
+	frozen bool
+	mu     sync.Mutex
+	path   string
+	D      Data
 }
 
 func newStore(dir string) *Store {
@@ -168,6 +177,13 @@ func newStore(dir string) *Store {
 	if d.Settings.CardSize == "" {
 		d.Settings.CardSize = "m"
 	}
+	if d.Handoff == nil {
+		d.Handoff = map[string]int64{}
+	}
+	if d.Version < 2 { // Lumen 2: game mode on by default
+		d.Settings.GameMode, d.Settings.ReopenAfterGame = true, true
+		d.Version = 2
+	}
 	// Sessions left open by a crash: close them at their last checkpoint.
 	for _, a := range d.Active {
 		if a.End-a.Start >= 30 {
@@ -180,6 +196,9 @@ func newStore(dir string) *Store {
 
 // saveLocked writes the data file; the caller holds s.mu.
 func (s *Store) saveLocked() {
+	if s.frozen { // the light watcher owns the data file
+		return
+	}
 	if len(s.D.Sessions) > 20000 {
 		s.D.Sessions = s.D.Sessions[len(s.D.Sessions)-20000:]
 	}
@@ -218,4 +237,11 @@ func (s *Store) Settings() Settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.D.Settings
+}
+
+// freeze stops this process from writing the data file (another Lumen process took over).
+func (s *Store) freeze(on bool) {
+	s.mu.Lock()
+	s.frozen = on
+	s.mu.Unlock()
 }

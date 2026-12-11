@@ -22,8 +22,9 @@ var ignoredProcs = map[string]bool{
 }
 
 type activeGame struct {
-	start int64
-	pids  []uint32
+	start   int64
+	pids    []uint32
+	resumed int64 // handed over by the other Lumen process at this time (0 = seen here)
 }
 
 type matcher struct {
@@ -67,6 +68,7 @@ func (t *tracker) loop(ctx context.Context) {
 	t.mu.Lock()
 	t.cancel = cancel
 	t.mu.Unlock()
+	t.resume()
 	t.tick()
 	for {
 		s := t.app.store.Settings()
@@ -85,6 +87,63 @@ func (t *tracker) loop(ctx context.Context) {
 		}
 		t.tick()
 	}
+}
+
+// resume picks up the games that were running when the other Lumen process handed over.
+func (t *tracker) resume() {
+	var hand map[string]int64
+	var at int64
+	var plan string
+	t.app.store.Update(func(d *Data) {
+		hand, at = d.Handoff, d.HandoffAt
+		d.Handoff, d.HandoffAt = map[string]int64{}, 0
+		if len(hand) > 0 {
+			plan = d.PrevPowerPlan
+		}
+	})
+	if at == 0 {
+		at = time.Now().Unix()
+	}
+	t.mu.Lock()
+	for id, start := range hand {
+		if _, ok := t.active[id]; !ok && start > 0 {
+			t.active[id] = &activeGame{start: start, resumed: at}
+		}
+	}
+	if plan != "" { // still boosted for the game: put the usual plan back when it ends
+		t.prevPlan, t.boosted = plan, true
+	}
+	t.mu.Unlock()
+}
+
+// handoff stops tracking without closing the running sessions: the other Lumen process resumes them.
+func (t *tracker) handoff() {
+	t.mu.Lock()
+	if t.cancel != nil {
+		t.cancel()
+	}
+	t.stopped = true
+	hand := map[string]int64{}
+	for id, ag := range t.active {
+		hand[id] = ag.start
+	}
+	t.active = map[string]*activeGame{}
+	prev := t.prevPlan
+	t.prevPlan = ""
+	t.mu.Unlock()
+	t.app.store.Update(func(d *Data) {
+		d.Handoff, d.HandoffAt = hand, time.Now().Unix()
+		d.Active = map[string]Session{}
+		d.PrevPowerPlan = prev // the watcher puts the power plan back when the game ends
+	})
+	t.app.store.Save()
+}
+
+// playing reports whether a game is running right now.
+func (t *tracker) playing() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return len(t.active) > 0
 }
 
 func (t *tracker) stop() {
@@ -203,7 +262,11 @@ func (t *tracker) tick() {
 	}
 	for id, ag := range t.active {
 		if _, ok := found[id]; !ok {
-			ended = append(ended, Session{Game: id, Start: ag.start, End: now})
+			end := now
+			if ag.resumed > 0 && len(ag.pids) == 0 && now-ag.resumed > 30 {
+				end = ag.resumed // the game had already closed during the handover
+			}
+			ended = append(ended, Session{Game: id, Start: ag.start, End: end})
 			delete(t.active, id)
 		}
 	}

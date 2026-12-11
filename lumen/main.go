@@ -21,6 +21,14 @@ func main() {
 			"--disable-background-networking --disable-component-update --disable-sync --disable-extensions "+
 			"--renderer-process-limit=1 --no-first-run --disable-breakpad")
 
+	for _, a := range os.Args[1:] {
+		if a == veilleArg { // light watcher during a game: no window at all
+			runVeille(NewApp())
+			return
+		}
+	}
+	// Lumen opened during a game: take the running games back from the watcher (before reading the data file).
+	stopVeille(lumenDataDir())
 	app := NewApp()
 	state := options.Normal
 	for _, a := range os.Args[1:] {

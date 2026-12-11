@@ -7,26 +7,30 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="ambient"><div class="amb"></div><div class="amb"></div><div class="amb-shade"></div></div>
+<div id="wall">
+  <div class="wl"><i class="s"></i><i class="b"></i></div>
+  <div class="wl"><i class="s"></i><i class="b"></i></div>
+  <div class="wall-shade"></div>
+  <div class="wall-vignette"></div>
+</div>
 
-<div id="splash"><div class="splash-logo"></div></div>
+<div id="splash"><div class="splash-in"><div class="splash-logo"></div><div class="splash-ring"></div><div class="splash-name">Lumen</div></div></div>
 
 <div id="shell">
   <aside id="sidebar">
     <div class="brand" style="--wails-draggable:drag"><div class="brand-mark"></div></div>
     <nav id="nav">
-      <div class="nav-pill"></div>
+      <div class="nav-ind"></div>
       <button class="nav-btn" data-act="nav" data-view="home" data-tip="Accueil"></button>
       <button class="nav-btn" data-act="nav" data-view="library" data-tip="Bibliothèque"></button>
+      <button class="nav-btn" data-act="nav" data-view="captures" data-tip="Captures"></button>
       <button class="nav-btn" data-act="nav" data-view="hub" data-tab="stats" data-tip="Statistiques"></button>
-      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="captures" data-tip="Captures"></button>
-      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="local" data-tip="Jeux locaux"></button>
       <button class="nav-btn" data-act="nav" data-view="clips" data-tip="Clips légers"></button>
       <button class="nav-btn" data-act="nav" data-view="monitor" data-tip="Moniteur système"></button>
     </nav>
     <div class="side-bottom">
       <button id="perf-btn" class="nav-btn perf-btn" data-act="togglePerf" data-tip="Mode performance"></button>
-      <button class="nav-btn" data-act="nav" data-view="hub" data-tab="performance" data-tip="Réglages"></button>
+      <button class="nav-btn" id="set-btn" data-act="nav" data-view="hub" data-tab="performance" data-tip="Réglages"></button>
     </div>
   </aside>
 
@@ -34,24 +38,31 @@
     <header id="topbar" style="--wails-draggable:drag">
       <div id="crumbs"></div>
       <div class="grow"></div>
-      <div id="topstats" style="--wails-draggable:no-drag"></div>
-      <div id="now-playing"></div>
-      <div class="winctl" style="--wails-draggable:no-drag">
-        <button data-act="winMin" title="Réduire"></button>
-        <button data-act="winMax" title="Agrandir"></button>
-        <button data-act="winClose" class="close" title="Fermer"></button>
+      <div id="dock" style="--wails-draggable:no-drag"></div>
+      <div class="top-right" style="--wails-draggable:no-drag">
+        <div id="now-playing"></div>
+        <div id="topstats"></div>
+        <div class="winctl">
+          <button data-act="winMin" title="Réduire"></button>
+          <button data-act="winMax" title="Agrandir"></button>
+          <button data-act="winClose" class="close" title="Fermer"></button>
+        </div>
       </div>
     </header>
     <section id="view"></section>
   </main>
 
   <aside id="rail">
-    <div class="rail-label">Récents</div>
-    <div id="rail-list"></div>
-    <button class="rail-add" data-act="addGame" data-tip="Ajouter un jeu"></button>
+    <div class="rail-box">
+      <div class="rail-head" data-tip="Favoris"></div>
+      <div id="rail-list"></div>
+      <button class="rail-add" data-act="addGame" data-tip="Ajouter un jeu"></button>
+    </div>
   </aside>
 </div>
 
+<div id="spot"></div>
+<div id="launch"></div>
 <div id="tip"></div>
 <div id="ctx"></div>
 <div id="modal"></div>
