@@ -1782,6 +1782,9 @@ async function runTour() {
   await step('20-clips-legers', async () => { goView('clips'); await sleep(1500); await api.CompressAllClips(); await sleep(6000); }, 0);
   for (let i = 0; i < 300; i++) { const st = await api.GetClips(); if (!st.bulkActive && !st.current && !st.queue) break; await sleep(1000); }
   await step('21-clips-termine', async () => { await clipsTick(); }, 1500);
+  await step('22b-applis', () => { goView('library'); ACTIONS.filter({ f: 'apps' }); }, 4000);
+  await step('22c-appli-fiche', () => { const g = S.games.find(x => x.app); if (g) goView('game', { id: g.id }); }, 3000);
+  api.TourLog('applis ' + S.games.filter(x => x.app).map(x => x.display).join(', '));
   await step('22-lancement', async () => { showLaunch(S.byId.get(id('Hollow Knight'))); await sleep(1400); }, 0);
   hideLaunch(); await sleep(600);
   goView('home');
