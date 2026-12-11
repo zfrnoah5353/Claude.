@@ -485,6 +485,9 @@ func (m *clipManager) gameRunning() string {
 }
 
 func (m *clipManager) tick(ctx context.Context) {
+	if handedOff.Load() { // the interface is closing for game mode: the watcher takes over
+		return
+	}
 	s := m.a.store.Settings()
 	m.mu.Lock()
 	bulk := m.bulk

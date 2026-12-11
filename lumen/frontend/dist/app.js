@@ -1192,7 +1192,8 @@ const ACTIONS = {
   gameModeNow: async () => { if (!Object.keys(S.running).length) return toast('Aucun jeu en cours', 'gamepad'); if (!await api.EnterGameMode()) toast('Impossible de passer en mode jeu', 'info'); },
   winMin: () => rt.WindowMinimise(),
   winMax: () => rt.WindowToggleMaximise(),
-  winClose: () => rt.Quit(),
+  // closing during a game keeps counting play time: switch to the 10 Mo watcher instead of quitting
+  winClose: async () => { if (settings().gameMode && Object.keys(S.running).length && await api.EnterGameMode()) return; rt.Quit(); },
 };
 
 // ------------------------------------------------------------------ system monitor
@@ -1599,7 +1600,7 @@ function bindEvents() {
     setState(st);
     if (keepSettings) S.st.settings = keepSettings;
     if (S.view === 'library') renderGrid();
-    else if (S.view === 'home' && !S.heroId) { /* keep the hero still: no flicker while art loads */ }
+    else if ((S.view === 'home' || S.view === 'game') && (!$('#hero') || !S.byId.get($('#hero').dataset.id))) render(); // games found after startup
     renderRail(); renderDock();
   });
   rt.EventsOn('running', running => {
