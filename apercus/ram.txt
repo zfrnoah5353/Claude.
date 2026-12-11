@@ -1,3 +1,6 @@
 ﻿Machine virtuelle Windows sans carte graphique, 4 coeurs (tout le rendu se fait au processeur)
-Lumen au premier plan (accueil) : 7 processus, RAM 127 Mo, CPU 0.6 %
-Lumen en arriere-plan (autre fenetre devant) : 7 processus, RAM 122 Mo, CPU 0.7 %
+Lumen au premier plan (accueil) : 8 processus, RAM 155 Mo, CPU 0.2 %
+Lumen en arriere-plan (autre fenetre devant) : 8 processus, RAM 155 Mo, CPU 0.9 %
+Mode jeu (faux jeu en cours) : 1 processus Lumen, 0 processus WebView2, RAM 2 Mo
+Lumen rouvert tout seul aprÃ¨s la partie : oui
+DerniÃ¨re session Hollow Knight enregistrÃ©e : 81 s (faux jeu de ~80 s, passÃ© de l'interface au gardien puis retour)
